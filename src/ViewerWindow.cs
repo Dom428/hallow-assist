@@ -18,7 +18,7 @@ namespace HallowAssist
         [DllImport("user32.dll")] static extern uint MapVirtualKey(uint code, uint type);
         readonly ViewerSession v;
         readonly Image img; readonly Border stage; readonly TextBlock status, banner, stats, safetyText; readonly StackPanel monitors;
-        readonly ToggleButton controlBtn, clipBtn, drawBtn, soundBtn, recBtn, theirClipBtn; readonly Button sendCopiedBtn, getCopiedBtn; readonly ComboBox quality; readonly Border waitPanel; readonly Button restartBtn;
+        readonly ToggleButton controlBtn, clipBtn, drawBtn, soundBtn, recBtn, theirClipBtn; readonly MenuItem sendCopiedBtn, getCopiedBtn, restartBtn; readonly ComboBox quality; readonly Border waitPanel;
         // v1.2: drawing on their screen - strokes go out in small batches while you drag
         bool snapRec;
         bool drawOn, drawing; long strokeId = new Random().Next(1, 1 << 30); readonly System.Collections.Generic.List<int> drawPts = new System.Collections.Generic.List<int>(); DispatcherTimer drawFlush;
@@ -31,61 +31,70 @@ namespace HallowAssist
             v = session;
             Ui.Dress(this, "Hallow Assist - helping " + Ui.FormatCode(code), 1180);
             SizeToContent = SizeToContent.Manual; Height = 760; WindowStartupLocation = WindowStartupLocation.CenterScreen;
+            MinWidth = 640; MinHeight = 420;
             var dp = new DockPanel();
-            // toolbar
-            var bar = new WrapPanel { Margin = new Thickness(10, 8, 10, 6) };
-            monitors = new StackPanel { Orientation = Orientation.Horizontal };
+            // toolbar (v1.13, the Hallow Hub look): quiet toggles on the left; quality, More and Disconnect (the one accent) on the right
+            var top = new DockPanel { Margin = new Thickness(12, 8, 12, 8) };
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Top };
+            var bar = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
+            monitors = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 8, 0) };
             bar.Children.Add(monitors);
-            controlBtn = new ToggleButton { Content = "Control", Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 4), IsChecked = true, ToolTip = "Use their mouse and keyboard (when they allowed it)" };
+            controlBtn = new ToggleButton { Content = "Control", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = true, ToolTip = "Use their mouse and keyboard (when they allowed it)" };
             controlBtn.Click += (s, e) => { controlOn = controlBtn.IsChecked == true; };
             bar.Children.Add(controlBtn);
-            clipBtn = new ToggleButton { Content = "Sync clipboard", Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 4), ToolTip = "Copied text goes both ways (only if they turned on clipboard sharing)" };
+            clipBtn = new ToggleButton { Content = "Sync clipboard", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Copied text goes both ways (only if they turned on clipboard sharing)" };
             clipBtn.Click += (s, e) => v.ClipSync = clipBtn.IsChecked == true;
             bar.Children.Add(clipBtn);
             // v1.9: your own PCs (unattended sessions): turn clipboard sharing on their PC on / off from here
-            theirClipBtn = new ToggleButton { Content = RemoteClip.ToggleLabel(false), Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 4), ToolTip = RemoteClip.ToggleTip, Visibility = Visibility.Collapsed };
+            theirClipBtn = new ToggleButton { Content = RemoteClip.ToggleLabel(false), Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = RemoteClip.ToggleTip, Visibility = Visibility.Collapsed };
             theirClipBtn.Click += (s, e) => { var r = v.SetRemoteClipboard(!v.ClipboardAllowed); if (r != null) Note(r); Refresh(); };
             bar.Children.Add(theirClipBtn);
 
             // v1.4: their PC's sound - off until you turn it on, and only while they share it
-            soundBtn = new ToggleButton { Content = "Sound", Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 4), ToolTip = "Hear their PC's sound. Off until you turn it on, and it only plays while they have Share sound on (their red bar says so)." };
+            soundBtn = new ToggleButton { Content = "Sound", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Hear their PC's sound. Off until you turn it on, and it only plays while they have Share sound on (their red bar says so)." };
             soundBtn.Click += (s, e) => v.SetSound(soundBtn.IsChecked == true);
             bar.Children.Add(soundBtn);
-            drawBtn = new ToggleButton { Content = "Draw", Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 4), ToolTip = "Draw on their screen to show them where to click (lines fade after a few seconds). Right-click clears. Works in view-only sessions too." };
+            drawBtn = new ToggleButton { Content = "Draw", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Draw on their screen to show them where to click (lines fade after a few seconds). Right-click clears. Works in view-only sessions too." };
             drawBtn.Click += (s, e) => { drawOn = drawBtn.IsChecked == true; img.Cursor = drawOn ? Cursors.Pen : Cursors.Arrow; if (!drawOn) EndStroke(); };
             bar.Children.Add(drawBtn);
-            bar.Children.Add(Bb("Chat", OpenChat));
-            bar.Children.Add(Bb("Send a file", PickFile));
-            // v1.5: copied files both ways (only while they share their clipboard; the receiving side is asked first)
-            sendCopiedBtn = Bb("Send the files I copied", () => Note(v.SendCopiedFiles() ?? ""));
-            sendCopiedBtn.ToolTip = "Copy files in Explorer on this PC, then click here: they're asked, and once they accept, the files are on their clipboard - paste them into any folder there with Ctrl+V.";
-            bar.Children.Add(sendCopiedBtn);
-            getCopiedBtn = Bb("Copy their files here", () => Note(v.GetCopiedFiles()));
-            getCopiedBtn.ToolTip = "Ask for the files they copied in Explorer on their PC: they're asked first (Allow / Deny) and nothing is sent unless they allow it; then you're asked before saving, and the files are in your received-files folder and on your clipboard (paste with Ctrl+V).";
-            bar.Children.Add(getCopiedBtn);
             // v1.5: recording on this PC (off until you click it; their red bar says Recording the whole time)
-            recBtn = new ToggleButton { Content = "Record", Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 4),
+            recBtn = new ToggleButton { Content = "Record", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2),
                 ToolTip = "Record what you see (and hear, if they share sound) to " + v.RecFolder + " on this PC. Their red bar says Recording the whole time - it can't start until their PC confirms that - and it stops if they press Stop recording or the session ends." };
             recBtn.Click += (s, e) => { if (v.Rec == ViewerSession.RecState.Off) Note(v.StartRecording() ?? ""); else v.StopRecording("You stopped recording.", true); Refresh(); };
             bar.Children.Add(recBtn);
-            quality = new ComboBox { Style = Ui.S("Combo"), Width = 130, Margin = new Thickness(0, 0, 6, 4), ToolTip = "Picture quality" };
+            bar.Children.Add(Bb("Chat", OpenChat));
+            bar.Children.Add(Bb("Send a file", PickFile));
+            quality = new ComboBox { Style = Ui.S("Combo"), Width = 130, Margin = new Thickness(0, 2, 4, 2), ToolTip = "Picture quality" };
             foreach (var q in new[] { "Auto quality", "Best picture", "Balanced", "Fastest" }) quality.Items.Add(new ComboBoxItem { Content = q });
             quality.SelectedIndex = 0;
             quality.SelectionChanged += (s, e) => v.SetQuality(new[] { "auto", "best", "balanced", "fast" }[Math.Max(0, quality.SelectedIndex)]);
-            bar.Children.Add(quality);
-            var cad = Bb("Ctrl+Alt+Del", null); cad.IsEnabled = false;
+            right.Children.Add(quality);
+            // the rarer things in one More menu: copied files both ways (v1.5; only while they share their clipboard, the receiving
+            // side is asked first), restarting your own PC, and why Ctrl+Alt+Del isn't there
+            var menu = new ContextMenu();
+            sendCopiedBtn = new MenuItem { Header = "Send the files I copied" };
+            sendCopiedBtn.Click += (s, e) => Note(v.SendCopiedFiles() ?? "");
+            sendCopiedBtn.ToolTip = "Copy files in Explorer on this PC, then click here: they're asked, and once they accept, the files are on their clipboard - paste them into any folder there with Ctrl+V.";
+            getCopiedBtn = new MenuItem { Header = "Copy their files here" };
+            getCopiedBtn.Click += (s, e) => Note(v.GetCopiedFiles());
+            getCopiedBtn.ToolTip = "Ask for the files they copied in Explorer on their PC: they're asked first (Allow / Deny) and nothing is sent unless they allow it; then you're asked before saving, and the files are in your received-files folder and on your clipboard (paste with Ctrl+V).";
+            restartBtn = new MenuItem { Header = "Restart their PC...", Visibility = Visibility.Collapsed };
+            restartBtn.Click += (s, e) => ConfirmRestart();
+            restartBtn.ToolTip = "Your own PCs only (unattended access): Windows restarts and Hallow Assist connects again by itself when it's back.";
+            var cad = new MenuItem { Header = "Ctrl+Alt+Del - ask them to press it", IsEnabled = false };
             ToolTipService.SetShowOnDisabled(cad, true);
             cad.ToolTip = "Ctrl+Alt+Del can't be sent: Windows only accepts it from their own keyboard. Ask them to press it.";
-            bar.Children.Add(cad);
-            restartBtn = Bb("Restart their PC", ConfirmRestart); restartBtn.Visibility = Visibility.Collapsed;
-            restartBtn.ToolTip = "Your own PCs only (unattended access): Windows restarts and Hallow Assist connects again by itself when it's back.";
-            bar.Children.Add(restartBtn);
-            var end = Ui.Btn("Disconnect", () => v.End("You ended the session.", true), true); end.Margin = new Thickness(0, 0, 6, 4);
-            bar.Children.Add(end);
-            DockPanel.SetDock(bar, Dock.Top); dp.Children.Add(bar);
+            foreach (var it in new[] { sendCopiedBtn, getCopiedBtn, restartBtn, cad }) { ToolTipService.SetShowOnDisabled(it, true); menu.Items.Add(it); }
+            var more = Ui.Ghost("More", null, true, "More: copied files, restart their PC, Ctrl+Alt+Del"); more.Margin = new Thickness(0, 2, 6, 2);
+            more.ContextMenu = menu; more.Click += (s, e) => Ui.Drop(more, menu);
+            right.Children.Add(more);
+            var end = Ui.Btn("Disconnect", () => v.End("You ended the session.", true), true); end.Margin = new Thickness(0, 2, 0, 2);
+            right.Children.Add(end);
+            DockPanel.SetDock(right, Dock.Right); top.Children.Add(right); top.Children.Add(bar);
+            DockPanel.SetDock(top, Dock.Top); dp.Children.Add(top);
             banner = new TextBlock { Background = Ui.L("#3A2E14"), Foreground = Ui.Amber, Padding = new Thickness(12, 6, 12, 6), TextWrapping = TextWrapping.Wrap, Visibility = Visibility.Collapsed };
             DockPanel.SetDock(banner, Dock.Top); dp.Children.Add(banner);
-            var foot = new DockPanel { Margin = new Thickness(10, 4, 10, 6) };
+            var foot = new DockPanel { Margin = new Thickness(12, 5, 12, 6) };
             stats = Ui.Muted("", 11.5); DockPanel.SetDock(stats, Dock.Right); foot.Children.Add(stats);
             status = Ui.Muted("", 11.5); foot.Children.Add(status);
             DockPanel.SetDock(foot, Dock.Bottom); dp.Children.Add(foot);
@@ -102,7 +111,7 @@ namespace HallowAssist
             sr.Children.Add(safetyText); sr.Children.Add(Ui.Muted("Safety code - read it out; they should see the same 4 digits. Different digits = hang up.", 12));
             sb.Child = sr; wp.Children.Add(sb);
             wp.Children.Add(Ui.Muted("Everything is end-to-end encrypted - your relay only passes sealed messages along.", 12));
-            waitPanel = new Border { Child = wp, Background = Ui.R("Panel"), CornerRadius = new CornerRadius(14), Padding = new Thickness(22), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            waitPanel = new Border { Child = wp, Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             grid.Children.Add(waitPanel);
             stage = new Border { Background = Ui.L("#0C0A10"), Child = grid, Focusable = true };
             dp.Children.Add(stage);
@@ -148,7 +157,7 @@ namespace HallowAssist
                 "if Windows asks someone to sign in first, it connects after that.", "Hallow Assist - restart their PC", MessageBoxButton.YesNo, MessageBoxImage.Warning);
             if (r == MessageBoxResult.Yes) v.RequestRestart();
         }
-        Button Bb(string label, Action a) { var b = Ui.Btn(label, a); b.Margin = new Thickness(0, 0, 6, 4); return b; }
+        Button Bb(string label, Action a) { var b = Ui.Ghost(label, a); b.Margin = new Thickness(0, 2, 4, 2); return b; }
         bool Ok() { return controlOn && v.CanControl; }
         static int Btn(MouseButton b) { return b == MouseButton.Right ? 1 : b == MouseButton.Middle ? 2 : 0; }
         void Norm(MouseEventArgs e, out int nx, out int ny)
@@ -200,7 +209,7 @@ namespace HallowAssist
             soundBtn.Content = v.SoundOn && !v.HostSharesSound ? "Sound (they haven't shared it)" : "Sound";
             sendCopiedBtn.IsEnabled = getCopiedBtn.IsEnabled = v.State == ViewerState.Connected && v.ClipboardAllowed;
             if (v.PullWaiting) getCopiedBtn.IsEnabled = false;   // v1.6: their PC is asking them
-            getCopiedBtn.Content = v.PullWaiting ? FilePull.WaitingText : "Copy their files here";
+            getCopiedBtn.Header = v.PullWaiting ? FilePull.WaitingText : "Copy their files here";
             var rec = snapRec ? ViewerSession.RecState.On : v.Rec;
             recBtn.IsEnabled = v.State == ViewerState.Connected || rec != ViewerSession.RecState.Off; recBtn.IsChecked = rec != ViewerSession.RecState.Off;
             recBtn.Content = rec == ViewerSession.RecState.Asking ? "Record (waiting for their PC...)" : rec == ViewerSession.RecState.On ? "\u25cf Recording " + SessionRecorder.Elapsed(snapRec ? TimeSpan.FromSeconds(83) : DateTime.Now - v.RecStarted) : "Record";
@@ -210,7 +219,7 @@ namespace HallowAssist
             if (v.Monitors.Length > 1)
                 for (int i = 0; i < v.Monitors.Length; i++)
                 {
-                    var n = i; var b = new ToggleButton { Content = "Screen " + (i + 1), Style = Ui.S("Chip"), Margin = new Thickness(0, 0, 6, 4), IsChecked = v.Monitor == i };
+                    var n = i; var b = new ToggleButton { Content = "Screen " + (i + 1), Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = v.Monitor == i };
                     b.Click += (s, e) => { v.SetMonitor(n); };
                     monitors.Children.Add(b);
                 }

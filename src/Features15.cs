@@ -202,7 +202,7 @@ namespace HallowAssist
             sp.Children.Add(how);
             sp.Children.Add(Ui.Muted("Choosing Hallow Keys forgets a remembered key for this PC: one place keeps the password.", 11.5, 8));
             err = Ui.T("", 12, false, Ui.Amber, 8); sp.Children.Add(err);
-            var cancel = Ui.Btn("Cancel", () => { DialogResult = false; }); cancel.IsCancel = true;
+            var cancel = Ui.Ghost("Cancel", () => { DialogResult = false; }); cancel.IsCancel = true;
             var ok = Ui.Btn("Save", () =>
             {
                 if (keys.IsChecked == true) { var e = HallowKeys.CheckItem(item.Text); if (e != null) { err.Text = e; return; } Mode = "keys"; Item = item.Text.Trim(); }

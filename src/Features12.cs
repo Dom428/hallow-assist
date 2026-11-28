@@ -122,7 +122,7 @@ namespace HallowAssist
             var scroll = new ScrollViewer { Content = list, MaxHeight = 420, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, Margin = new Thickness(0, 0, 0, 12) };
             sp.Children.Add(scroll);
             Fill(entries);
-            var close = Ui.Btn("Close", () => Close()); close.IsCancel = true;
+            var close = Ui.Ghost("Close", () => Close()); close.IsCancel = true;
             var clr = Ui.Btn("Clear history", () =>
             {
                 if (MessageBox.Show(this, "Clear the connection history on this PC?", "Hallow Assist", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;

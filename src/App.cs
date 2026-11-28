@@ -19,14 +19,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Assist")]
 [assembly: AssemblyProduct("Hallow Assist")]
 [assembly: AssemblyDescription("Remote help for friends and family")]
-[assembly: AssemblyVersion("1.12.0.0")]
-[assembly: AssemblyFileVersion("1.12.0.0")]
+[assembly: AssemblyVersion("1.13.0.0")]
+[assembly: AssemblyFileVersion("1.13.0.0")]
 
 namespace HallowAssist
 {
     public static class Program
     {
-        public const string Version = "1.12";
+        public const string Version = "1.13";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -95,12 +95,15 @@ namespace HallowAssist
             var c = new Controller(true, true);
             var main = new MainWindow(c);
             Snap.Save(main, Path.Combine(dir, "main.png"), 860, 0);
+            main.ShowSettings(true); Snap.Save(main, Path.Combine(dir, "main-settings.png"), 860, 0); main.ShowSettings(false);   // v1.13
             c.SnapHost = new HostSession(new HostOptions { Screen = new SyntheticSource() }) { Code = "481207365", Password = "K7MX2P", State = HostState.Waiting };
             main.RefreshAll(); Snap.Save(main, Path.Combine(dir, "main-gethelp.png"), 860, 0);
             c.SnapHost.State = HostState.Connected; c.SnapHost.HelperName = "Dom"; c.SnapHost.Safety = "4827"; c.SnapHost.Control = true;
             main.RefreshAll(); Snap.Save(main, Path.Combine(dir, "main-connected.png"), 860, 0);
             c.SnapHost = null; c.S.Unattended = true; c.S.UnattendedCode = "715390246"; c.S.RelayUrl = "https://assist.example.com";
             main.Build(); Snap.Save(main, Path.Combine(dir, "main-unattended.png"), 860, 0);
+            main.ShowSettings(true); Snap.Save(main, Path.Combine(dir, "main-settings-unattended.png"), 860, 0);   // v1.13: the Settings page
+            main.Say("Saved. Checking https://assist.example.com/healthz ..."); Snap.Save(main, Path.Combine(dir, "main-settings-status.png"), 860, 0); main.Say(""); main.ShowSettings(false);
             Snap.Save(new ConsentWindow("Dom", "4827", false), Path.Combine(dir, "consent.png"), 470, 0);
             var bar = new HelpBar(); bar.Update("Dom", true, false, false, "4827", true); Snap.Save(bar, Path.Combine(dir, "bar.png"), 860, 0);
             var bar2 = new HelpBar(); bar2.Update("Dom", false, true, false, "4827", true); Snap.Save(bar2, Path.Combine(dir, "bar-viewonly.png"), 860, 0);
@@ -108,6 +111,7 @@ namespace HallowAssist
             var bar4 = new HelpBar(); bar4.Update("Dom", true, false, false, "4827", true, true, true); Snap.Save(bar4, Path.Combine(dir, "bar-sound.png"), 1080, 0);
             var vs = new ViewerSession(new Uri("wss://assist.example.com/ws"), "481207365", "K7MX2P", "Dom") { HostUnattended = true, HostSharesSound = true, HostHasSound = true, SoundOn = true };
             var vw = new ViewerWindow(vs, "481207365"); vw.SnapFill(); Snap.Save(vw, Path.Combine(dir, "viewer.png"), 1180, 760);
+            Snap.Save(vw, Path.Combine(dir, "viewer-narrow.png"), 640, 480);   // v1.13: the smallest the window gets
             // v1.5: recording, copied files, the password from Hallow Keys
             var bar5 = new HelpBar(); bar5.Update("Dom", true, true, false, "4827", true, false, true, true); Snap.Save(bar5, Path.Combine(dir, "bar-recording.png"), 1420, 0);
             var vs5 = new ViewerSession(new Uri("wss://assist.example.com/ws"), "481207365", "K7MX2P", "Dom") { ClipboardAllowed = true, HostHasSound = true };

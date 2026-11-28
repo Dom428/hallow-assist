@@ -119,10 +119,34 @@ namespace HallowAssist
             if (click != null) b.Click += (s, e) => click();
             return b;
         }
-        public static StackPanel Row(params UIElement[] items) { var p = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var i in items) p.Children.Add(i); return p; }
-        public static Border Card(UIElement child, double pad = 18)
+        // v1.13: a quiet secondary button (no frame); iconOnly = just the icon from the label, the label as its tooltip
+        public static Button Ghost(string label, Action click, bool iconOnly = false, string tip = null)
         {
-            return new Border { Child = child, Background = R("Panel"), BorderBrush = R("Line"), BorderThickness = new Thickness(1), CornerRadius = new CornerRadius(14), Padding = new Thickness(pad) };
+            var b = new Button { Content = label, Style = S("Ghost"), Margin = new Thickness(0, 0, 4, 0) };
+            if (iconOnly) { b.Tag = "icon"; b.Width = 34; b.Height = 34; b.Padding = new Thickness(0); }
+            if (tip != null || iconOnly) b.ToolTip = tip ?? label;
+            if (click != null) b.Click += (s, e) => click();
+            return b;
+        }
+        // v1.13: a small UPPERCASE section label
+        public static TextBlock Section(string text, double top = 18)
+        {
+            return new TextBlock { Text = text.ToUpperInvariant(), FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = R("Muted"), Margin = new Thickness(0, top, 0, 8) };
+        }
+        // v1.13: a menu item with an icon (for the More menus)
+        public static MenuItem Item(string text, string icon, Action act)
+        {
+            var mi = new MenuItem { Header = text, Icon = icon == null ? null : Icons.Make(icon, 13, R("Text")) };
+            if (act != null) mi.Click += (s, e) => act();
+            return mi;
+        }
+        // v1.13: opens a menu under a button
+        public static void Drop(FrameworkElement under, ContextMenu m) { m.PlacementTarget = under; m.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; m.IsOpen = true; }
+        public static StackPanel Row(params UIElement[] items) { var p = new StackPanel { Orientation = Orientation.Horizontal }; foreach (var i in items) p.Children.Add(i); return p; }
+        // v1.13: cards are a slightly lighter surface - no frame
+        public static Border Card(UIElement child, double pad = 20)
+        {
+            return new Border { Child = child, Background = R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(pad) };
         }
         public static FrameworkElement Header(string word, double size = 22)
         {

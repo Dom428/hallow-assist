@@ -57,6 +57,10 @@ end-to-end encrypted.
 
 ## What's new
 
+- **1.13** - **A cleaner, calmer look matching Hallow Hub**: page tabs at the top (**Help**, **Settings**) with a More menu
+  (connection history, received files, recordings, check for updates), cards without frames, Your PCs as quiet rows, small
+  section labels in Settings, a slim status bar at the bottom, and in the helper's window quiet toggles with copied files,
+  restart and Ctrl+Alt+Del under More. Slim scroll bars, light and dark both. Nothing else changed.
 - **1.12** - **Light mode readability fixes**: in light mode, accent buttons and switched-on chips (Allow, Save, Disconnect,
   Control, Sound...) now always have readable text. With an accent like violet, where neither dark nor white text was clear
   enough on the real colour, the button uses a slightly darker shade of the accent with white text (the same rule as Hallow

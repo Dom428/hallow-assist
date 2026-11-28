@@ -25,38 +25,89 @@ namespace HallowAssist
             AllowDrop = false;
         }
 
+        // v1.13 (the Hallow Hub look): a top bar with the page tabs (Help, Settings) and a More menu for the rarer things,
+        // the two cards on the Help page, and a slim status bar at the bottom for what's going on
+        bool onSettings; FrameworkElement helpPage, settingsPage; System.Windows.Controls.Primitives.ToggleButton helpTab, settingsTab;
         public void Build()
         {
-            var sp = new StackPanel { Margin = new Thickness(26, 16, 26, 18) };
-            var top = new DockPanel { Margin = new Thickness(0, 0, 0, 14) };
-            UpdateBtn = new Button { Style = Ui.S("Accent"), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center };
+            var root = new DockPanel();
+            // ---- top bar: the Hallow logo, the page tabs; Update and More on the right
+            var topLine = new Border { BorderBrush = Ui.L("#2A2333"), BorderThickness = new Thickness(0, 0, 0, 1) };
+            var head = new DockPanel { Margin = new Thickness(20, 0, 14, 0) };
+            var title = Ui.Header("ASSIST", 16); title.VerticalAlignment = VerticalAlignment.Center; title.Margin = new Thickness(0, 0, 18, 0);
+            DockPanel.SetDock(title, Dock.Left); head.Children.Add(title);
+            var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+            UpdateBtn = new Button { Style = Ui.S("Accent"), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             UpdateBtn.Click += (s, e) => c.InstallUpdate();
-            DockPanel.SetDock(UpdateBtn, Dock.Right); top.Children.Add(UpdateBtn);
-            top.Children.Add(Ui.Header("ASSIST"));
-            sp.Children.Add(top);
+            right.Children.Add(UpdateBtn);
+            var more = Ui.Ghost("More", null, true, "More: connection history, received files, recordings, updates"); more.Margin = new Thickness(0);
+            more.Click += (s, e) => Ui.Drop(more, MoreMenu());
+            right.Children.Add(more);
+            DockPanel.SetDock(right, Dock.Right); head.Children.Add(right);
+            var tabs = new StackPanel { Orientation = Orientation.Horizontal };
+            helpTab = new System.Windows.Controls.Primitives.ToggleButton { Content = "HELP", Style = Ui.S("Tab"), ToolTip = "Get help, or help someone" };
+            settingsTab = new System.Windows.Controls.Primitives.ToggleButton { Content = "SETTINGS", Style = Ui.S("Tab"), ToolTip = "Relay, look, unattended access, received files" };
+            helpTab.Click += (s, e) => ShowSettings(false); settingsTab.Click += (s, e) => ShowSettings(true);
+            tabs.Children.Add(helpTab); tabs.Children.Add(settingsTab); head.Children.Add(tabs);
+            topLine.Child = head; DockPanel.SetDock(topLine, Dock.Top); root.Children.Add(topLine);
+            // ---- bottom status bar: the latest message; the version and "end-to-end encrypted" on the right
+            var foot = new Border { BorderBrush = Ui.L("#2A2333"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(20, 8, 20, 8), MinHeight = 34 };
+            var fd = new DockPanel();
+            var ver = Ui.Muted("Hallow Assist " + Program.Version + "  ·  end-to-end encrypted", 11.5); ver.TextWrapping = TextWrapping.NoWrap; ver.VerticalAlignment = VerticalAlignment.Center; ver.Margin = new Thickness(16, 0, 0, 0);
+            ver.ToolTip = "Everything between the two PCs is end-to-end encrypted; your relay can't see screens, keys or chat.";
+            DockPanel.SetDock(ver, Dock.Right); fd.Children.Add(ver);
+            state = Ui.T("", 11.5, false, Ui.R("Muted"), 0); state.VerticalAlignment = VerticalAlignment.Center; fd.Children.Add(state);
+            foot.Child = fd; DockPanel.SetDock(foot, Dock.Bottom); root.Children.Add(foot);
+            // ---- the pages, in one place: the hidden one still takes its room, so the window doesn't jump when you switch
+            var pages = new Grid();
+            var hp = new StackPanel { Margin = new Thickness(24, 20, 24, 22) };
             if (AssistSettings.WsUri(c.S.RelayUrl) == null)
             {
-                var warn = new Border { Background = Ui.L("#3A2E14"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 12) };
-                warn.Child = Ui.T("First, set the relay address below (Settings). Hallow Assist connects through a relay that you or your helper run - see NAS-DEPLOY.md on GitHub.", 12.5, false, Ui.Amber);
-                sp.Children.Add(warn);
+                var warn = new Border { Background = Ui.L("#3A2E14"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10, 10, 10), Margin = new Thickness(0, 0, 0, 16) };
+                var wd = new DockPanel();
+                var open = Ui.Ghost("Open Settings", () => ShowSettings(true)); open.Margin = new Thickness(10, 0, 0, 0); open.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(open, Dock.Right); wd.Children.Add(open);
+                var wt = Ui.T("First, set the relay address in Settings. Hallow Assist connects through a relay that you or your helper run - see NAS-DEPLOY.md on GitHub.", 12.5, false, Ui.Amber); wt.VerticalAlignment = VerticalAlignment.Center; wd.Children.Add(wt);
+                warn.Child = wd; hp.Children.Add(warn);
             }
             var grid = new Grid(); grid.ColumnDefinitions.Add(new ColumnDefinition()); grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) }); grid.ColumnDefinitions.Add(new ColumnDefinition());
             getHelp = new StackPanel(); helpSomeone = new StackPanel();
-            var c1 = Ui.Card(getHelp); var c2 = Ui.Card(helpSomeone); Grid.SetColumn(c2, 2);
+            var c1 = Ui.Card(getHelp, 22); var c2 = Ui.Card(helpSomeone, 22); Grid.SetColumn(c2, 2);
             grid.Children.Add(c1); grid.Children.Add(c2);
-            sp.Children.Add(grid);
-            state = Ui.T("", 12.5, false, null, 0); state.Margin = new Thickness(0, 10, 0, 0); sp.Children.Add(state);
-            sp.Children.Add(BuildSettings());
-            sp.Children.Add(Ui.Muted("Hallow Assist " + Program.Version + "  -  everything between the two PCs is end-to-end encrypted; your relay can't see screens, keys or chat.  -  icons: Font Awesome Free (CC BY 4.0)", 11, 0));
-            Content = sp;
+            hp.Children.Add(grid);
+            helpPage = hp; pages.Children.Add(hp);
+            var setp = BuildSettings(); setp.Margin = new Thickness(24, 4, 24, 22);
+            settingsPage = setp; pages.Children.Add(setp);
+            root.Children.Add(pages);
+            Content = root;
+            ShowSettings(onSettings);
             RefreshGetHelp(); RefreshHelpSomeone();
+        }
+        // v1.13: the Help or the Settings page
+        public void ShowSettings(bool on)
+        {
+            onSettings = on;
+            if (helpPage == null) return;
+            helpPage.Visibility = on ? Visibility.Hidden : Visibility.Visible; settingsPage.Visibility = on ? Visibility.Visible : Visibility.Hidden;
+            helpTab.IsChecked = !on; settingsTab.IsChecked = on;
+        }
+        // v1.13: the rarer things, in one menu
+        ContextMenu MoreMenu()
+        {
+            var m = new ContextMenu();
+            m.Items.Add(Ui.Item("Connection history", "clock-rotate-left", () => c.ShowHistory()));
+            m.Items.Add(Ui.Item("Open received files", "folder-open", () => OpenFolder(c.S.ReceiveDir())));
+            m.Items.Add(Ui.Item("Open recordings", "film", () => OpenFolder(SessionRecorder.DefaultFolder())));
+            m.Items.Add(new Separator { Background = Ui.R("Line"), Margin = new Thickness(4) });
+            m.Items.Add(Ui.Item("Check for updates", "arrows-rotate", () => c.CheckForUpdate(true)));
+            m.Items.Add(Ui.Item("Settings", "gear", () => ShowSettings(true)));
+            return m;
         }
 
         static FrameworkElement CardTitle(string icon, string text)
         {
-            var r = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 8) };
-            var i = Icons.Make(icon, 22, Ui.Accent); i.Margin = new Thickness(0, 0, 10, 0); r.Children.Add(i);
-            r.Children.Add(new TextBlock { Text = text, FontSize = 18, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+            var r = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
+            var i = Icons.Make(icon, 18, Ui.Accent); i.Margin = new Thickness(0, 0, 10, 0); i.VerticalAlignment = VerticalAlignment.Center; r.Children.Add(i);
+            r.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
             return r;
         }
 
@@ -76,7 +127,7 @@ namespace HallowAssist
                 if (h != null && h.Unattended && h.State != HostState.Ended) getHelp.Children.Add(Ui.Muted("Unattended access is on: this PC is waiting for you (see Settings).", 12, 0));
                 return;
             }
-            if (h.State == HostState.Starting) { getHelp.Children.Add(Ui.Muted("Connecting to the relay...", 13)); getHelp.Children.Add(Ui.Btn("Cancel", () => c.StopHost("Cancelled."))); return; }
+            if (h.State == HostState.Starting) { getHelp.Children.Add(Ui.Muted("Connecting to the relay...", 13, 10)); var cb = Ui.Btn("Cancel", () => c.StopHost("Cancelled.")); cb.HorizontalAlignment = HorizontalAlignment.Left; getHelp.Children.Add(cb); return; }
             if (h.State == HostState.Connected)
             {
                 getHelp.Children.Add(Ui.T(h.HelperName + " is connected" + (h.Control ? " and can use your mouse and keyboard." : " and can see your screen."), 14, true, null, 6));
@@ -85,18 +136,18 @@ namespace HallowAssist
                 var db = Ui.Btn("Disconnect", () => c.StopHost("You disconnected."), true); db.HorizontalAlignment = HorizontalAlignment.Left; getHelp.Children.Add(db);
                 return;
             }
-            getHelp.Children.Add(Ui.Muted("Tell the person helping you these two (by phone or in person):", 12.5, 6));
-            var codeRow = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
-            codeRow.Children.Add(Ui.Muted("Code", 11.5));
-            codeRow.Children.Add(new TextBlock { Text = h.Code == null ? "..." : Ui.FormatCode(h.Code), FontSize = 34, FontWeight = FontWeights.Bold, FontFamily = new FontFamily("Consolas"), Foreground = Ui.Accent });
-            codeRow.Children.Add(Ui.Muted("Password", 11.5));
+            getHelp.Children.Add(Ui.Muted("Tell the person helping you these two (by phone or in person):", 12.5, 2));
+            var codeRow = new StackPanel { Margin = new Thickness(0, 0, 0, 8) };
+            codeRow.Children.Add(Ui.Section("Code", 10)); ((FrameworkElement)codeRow.Children[0]).Margin = new Thickness(0, 10, 0, 0);
+            codeRow.Children.Add(new TextBlock { Text = h.Code == null ? "..." : Ui.FormatCode(h.Code), FontSize = 34, FontWeight = FontWeights.Bold, FontFamily = new FontFamily("Consolas") });
+            codeRow.Children.Add(Ui.Section("Password", 8)); ((FrameworkElement)codeRow.Children[2]).Margin = new Thickness(0, 8, 0, 0);
             codeRow.Children.Add(new TextBlock { Text = h.Password ?? "...", FontSize = 30, FontWeight = FontWeights.Bold, FontFamily = new FontFamily("Consolas") });
             getHelp.Children.Add(codeRow);
             var st = h.State == HostState.Checking ? "Someone is connecting - checking the password..." : h.State == HostState.Asking ? h.HelperName + " is asking to connect - answer the question on your screen." :
                 h.WrongPasswords > 0 ? "Someone typed a wrong password (" + h.WrongPasswords + " of 3). Still waiting." : "Waiting for your helper. The code stops working if nobody uses it within 10 minutes.";
             getHelp.Children.Add(Ui.T(st, 12.5, false, h.WrongPasswords > 0 ? Ui.Amber : Ui.R("Muted"), 10));
-            getHelp.Children.Add(Ui.Row(Ui.Btn("Copy code and password", () => { try { Clipboard.SetText("Hallow Assist code " + Ui.FormatCode(h.Code) + "  password " + h.Password); state.Text = "Copied - paste it into a message only to the person you trust."; } catch { } }),
-                Ui.Btn("Cancel", () => c.StopHost("Cancelled."))));
+            var copy = Ui.Btn("Copy code and password", () => { try { Clipboard.SetText("Hallow Assist code " + Ui.FormatCode(h.Code) + "  password " + h.Password); state.Text = "Copied - paste it into a message only to the person you trust."; } catch { } });
+            getHelp.Children.Add(Ui.Row(copy, Ui.Ghost("Cancel", () => c.StopHost("Cancelled."))));
         }
 
         public void RefreshHelpSomeone()
@@ -140,6 +191,7 @@ namespace HallowAssist
                 return;
             }
             AddYourPcs(v);
+            if (c.S.Pcs.Count > 0) helpSomeone.Children.Add(Ui.Section("With a code", 14));
             helpSomeone.Children.Add(Ui.Muted("Ask them to open Hallow Assist and click Get help, then type what it shows. Or use any browser (phone, tablet, TV) at your relay's address.", 12.5, 10));
             var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) }); g.ColumnDefinitions.Add(new ColumnDefinition());
             for (int i = 0; i < 3; i++) g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) });
@@ -159,7 +211,7 @@ namespace HallowAssist
             }, true);
             go.IsDefault = true; go.HorizontalAlignment = HorizontalAlignment.Left; go.Padding = new Thickness(18, 8, 18, 8);
             go.IsEnabled = AssistSettings.WsUri(c.S.RelayUrl) != null;
-            var add = Ui.Btn("Add one of your PCs", AddPc); add.IsEnabled = c.S.Pcs.Count < AssistSettings.MaxPcs;
+            var add = Ui.Ghost("Add one of your PCs", AddPc); add.IsEnabled = c.S.Pcs.Count < AssistSettings.MaxPcs;
             var buttons = Ui.Row(go, add); buttons.HorizontalAlignment = HorizontalAlignment.Left;
             helpSomeone.Children.Add(buttons);
             if (focusPassword) { focusPassword = false; Dispatcher.BeginInvoke(new Action(() => pw.Focus()), System.Windows.Threading.DispatcherPriority.Input); }
@@ -187,14 +239,14 @@ namespace HallowAssist
                 helpSomeone.Children.Add(wr);
             }
             if (c.S.Pcs.Count == 0) return;
-            helpSomeone.Children.Add(Ui.T("Your PCs", 13, true, null, 4));
+            helpSomeone.Children.Add(Ui.Section("Your PCs", 2));
             bool canGo = AssistSettings.WsUri(c.S.RelayUrl) != null;
             foreach (var pc in c.S.Pcs.OrderByDescending(p => p.LastUsed ?? "").ThenBy(p => p.Name))
             {
                 var p = pc;
-                var row = new DockPanel { Margin = new Thickness(0, 0, 0, 6) };
+                var row = new DockPanel();
                 // v1.5: Password... (typed, remembered, Hallow Keys) and Forget live in a small menu, so the row stays readable
-                var more = Ui.Btn("\u22ef", null); more.ToolTip = "Password, Forget"; more.Margin = new Thickness(6, 0, 0, 0); more.VerticalAlignment = VerticalAlignment.Center;
+                var more = Ui.Ghost("More", null, true, "Password, Forget"); more.Width = 30; more.Height = 30; more.Margin = new Thickness(4, 0, 0, 0); more.VerticalAlignment = VerticalAlignment.Center;
                 var menu = new ContextMenu();
                 var miPw = new MenuItem { Header = "Password..." };
                 miPw.Click += (s, e) => { var d = new PcPasswordDialog(p) { Owner = this }; if (d.ShowDialog() == true) { c.SetPcPassword(p.Code, d.Mode, d.Item); Say(d.Mode == "keys" ? p.Name + " gets its password from Hallow Keys (item \u201c" + d.Item + "\u201d)." : "Saved."); } };
@@ -209,37 +261,38 @@ namespace HallowAssist
                     code.Text = Ui.FormatCode(p.Code); pw.Clear(); focusPassword = true;
                     helpStatus.Text = "Type the unattended password for " + p.Name + "."; helpStatus.Foreground = Ui.R("Muted");
                     pw.Focus();
-                }, true);
+                });
+                connect.Margin = new Thickness(0);
                 connect.IsEnabled = canGo && !c.AskingKeys; connect.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(connect, Dock.Right); row.Children.Add(connect);
                 // v1.4: Wake-on-LAN, once this PC's network adapter is known (learned in an unattended session)
                 if (Wol.ParseMac(p.Mac) != null)
                 {
                     string st; c.PcStatus.TryGetValue(p.Code, out st);
                     var waking = c.Waking(p.Code);
-                    var wake = Ui.Btn(waking ? "Stop waiting" : "Wake", () => { if (c.Waking(p.Code)) c.CancelWake(); else c.Wake(p); });
+                    var wake = Ui.Ghost(waking ? "Stop waiting" : "Wake", () => { if (c.Waking(p.Code)) c.CancelWake(); else c.Wake(p); });
                     wake.ToolTip = "Wake " + p.Name + " from sleep or off (Wake-on-LAN, network adapter " + Wol.ShowMac(p.Mac) + "). Only works on the same network as this PC, with Wake-on-LAN turned on in its BIOS and its network adapter's settings.";
                     wake.IsEnabled = waking || st != "online";
                     wake.Margin = new Thickness(0, 0, 6, 0); wake.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(wake, Dock.Right); row.Children.Add(wake);
                 }
                 var info = new StackPanel { VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
-                var nameText = Ui.T(p.Name, 13, true); nameText.TextTrimming = TextTrimming.CharacterEllipsis;
+                var nameText = Ui.T(p.Name, 13, true); nameText.TextTrimming = TextTrimming.CharacterEllipsis; nameText.TextWrapping = TextWrapping.NoWrap;
                 // v1.2: online dot (green = waiting for you, amber = someone is connected, grey = offline)
                 var dot = new System.Windows.Shapes.Ellipse { Width = 9, Height = 9, Margin = new Thickness(0, 1, 7, 0), VerticalAlignment = VerticalAlignment.Center };
                 dots[p.Code] = dot; PaintDot(dot, p.Code);
                 var nameRow = new DockPanel(); DockPanel.SetDock(dot, Dock.Left); nameRow.Children.Add(dot); nameRow.Children.Add(nameText);
                 info.Children.Add(nameRow);
-                var detail = Ui.Muted(Ui.FormatCode(p.Code) + (p.KeysItem != null ? "  -  from Hallow Keys: " + p.KeysItem : p.Key != null ? "  -  remembered" : "  -  type the password"), 11.5); detail.TextTrimming = TextTrimming.CharacterEllipsis; info.Children.Add(detail);
+                var detail = Ui.Muted(Ui.FormatCode(p.Code) + (p.KeysItem != null ? "  -  from Hallow Keys: " + p.KeysItem : p.Key != null ? "  -  remembered" : "  -  type the password"), 11.5); detail.TextTrimming = TextTrimming.CharacterEllipsis; detail.TextWrapping = TextWrapping.NoWrap; info.Children.Add(detail);
                 info.ToolTip = p.KeysItem != null ? "Password from Hallow Keys: " + p.KeysItem + " (you approve it in Keys each time; it's never stored here)." : p.Key != null ? "The password is remembered on this PC (as an encrypted key)." : "You type the password each time.";
                 row.Children.Add(info);
-                if (c.SelectedPc == p.Code)   // v1.10: picked from your phone ("connect <name>") - outlined until you connect
-                {
-                    row.Margin = new Thickness(0);
-                    helpSomeone.Children.Add(new Border { Child = row, BorderBrush = Ui.Accent, BorderThickness = new Thickness(1.5), CornerRadius = new CornerRadius(8), Padding = new Thickness(8, 5, 6, 5), Margin = new Thickness(-9, -2, -7, 6) });
-                }
-                else helpSomeone.Children.Add(row);
+                // v1.13: a row with a hover background instead of lines; v1.10: picked from your phone ("connect <name>") -
+                // outlined in the accent until you connect
+                bool picked = c.SelectedPc == p.Code;
+                var rb = new Border { Child = row, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 6, 6), Margin = new Thickness(-10, 0, -6, 2), Background = Brushes.Transparent,
+                    BorderThickness = new Thickness(1.5), BorderBrush = picked ? Ui.Accent : Brushes.Transparent };
+                if (picked) rb.Background = Ui.R("PanelHi");
+                else { rb.MouseEnter += (s, e) => rb.Background = Ui.R("PanelHi"); rb.MouseLeave += (s, e) => rb.Background = Brushes.Transparent; }
+                helpSomeone.Children.Add(rb);
             }
-            var sep = new Border { Height = 1, Background = Ui.R("Line"), Margin = new Thickness(0, 4, 0, 10) };
-            helpSomeone.Children.Add(sep);
         }
         // v1.10 "connect <name>" (Hallow Remote / Hub): that PC outlined, its code in the box - Connect is still yours to click
         public void SelectPc(SavedPc p)
@@ -264,10 +317,11 @@ namespace HallowAssist
         }
 
         public static readonly string[] LookChoices = { "Follow Hallow", "Light", "Dark" }, LookValues = { "hallow", "light", "dark" };
-        UIElement BuildSettings()
+        // v1.13: the Settings page - sections with small labels, no frames
+        FrameworkElement BuildSettings()
         {
             var sp = new StackPanel();
-            sp.Children.Add(Ui.T("Settings", 15, true, null, 6)); ((FrameworkElement)sp.Children[0]).Margin = new Thickness(0, 16, 0, 6);
+            sp.Children.Add(Ui.Section("Relay"));
             var rr = new DockPanel { Margin = new Thickness(0, 0, 0, 4) };
             var lbl = Ui.Muted("Relay address", 12.5); lbl.Width = 110; lbl.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(lbl, Dock.Left); rr.Children.Add(lbl);
             var save = Ui.Btn("Save", SaveRelay); save.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(save, Dock.Right); rr.Children.Add(save);
@@ -276,6 +330,8 @@ namespace HallowAssist
             relayStatus = Ui.Muted("Both people use the same relay, e.g. https://assist.example.com. The helper can also open that address in any browser.", 11.5, 8);
             relayStatus.Margin = new Thickness(110, 0, 0, 8);
             sp.Children.Add(relayStatus);
+            sp.Children.Add(Ui.Switch("Connect directly when both PCs are on the same network - faster and smoother (the helper's PC may ask once to allow Hallow Assist on private networks)", !c.S.DirectOff, v => { c.S.DirectOff = !v; c.S.Save(); }));
+            sp.Children.Add(Ui.Section("Look"));
             sp.Children.Add(Ui.Switch("Use the Hallow icon (when Hallow Hub runs, Hallow Assist lives in its tray menu)", c.S.UseHallowIcon, v => { c.S.UseHallowIcon = v; c.S.Save(); c.CheckHost(); }));
             sp.Children.Add(Ui.Switch("Use the Hallow accent (the colour picked in Hallow Toolkit)", c.S.UseHallowAccent, v => { c.S.UseHallowAccent = v; c.S.Save(); c.ApplyAccent(); }));
             // v1.11: light / dark
@@ -287,6 +343,7 @@ namespace HallowAssist
             look.SelectionChanged += (s, e) => { var v = LookValues[Math.Max(0, look.SelectedIndex)]; if (v == c.S.AppLook) return; c.S.AppLook = v; c.S.Save(); Dispatcher.BeginInvoke(new Action(c.ApplyAccent)); };
             lk.Children.Add(look); sp.Children.Add(lk);
             // unattended access - off by default
+            sp.Children.Add(Ui.Section("Unattended access"));
             var ub = new StackPanel();
             ub.Children.Add(Ui.Switch("Unattended access to this PC - only for your own PCs (needs its own strong password and Start with Windows)", c.S.Unattended, v => c.SetUnattended(v)));
             unattendedInfo = Ui.Muted(UnattendedText(), 11.5, 0); unattendedInfo.Margin = new Thickness(52, 0, 0, 4);
@@ -295,21 +352,20 @@ namespace HallowAssist
             if (c.S.Unattended) ub.Children.Add(Ui.Switch(OwnFiles.SettingText, c.S.AskOwnFiles, v => c.SetAskOwnFiles(v)));   // v1.7
             if (c.S.Unattended) ub.Children.Add(Ui.Switch(RemoteClip.SettingText, !c.S.ClipRemoteOff, v => c.SetClipRemote(v)));   // v1.9
             sp.Children.Add(ub);
-            sp.Children.Add(Ui.Switch("Connect directly when both PCs are on the same network - faster and smoother (the helper's PC may ask once to allow Hallow Assist on private networks)", !c.S.DirectOff, v => { c.S.DirectOff = !v; c.S.Save(); }));
             // v1.5: where received files go
-            var rf = new DockPanel { Margin = new Thickness(0, 6, 0, 0) };
-            var rl = Ui.Muted("Received files", 12.5); rl.Width = 110; rl.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(rl, Dock.Left); rf.Children.Add(rl);
-            var reset = Ui.Btn("Downloads", () => { c.S.ReceiveFolder = null; c.S.Save(); Build(); }); reset.ToolTip = "Back to Downloads\\Hallow Assist"; reset.Margin = new Thickness(6, 0, 0, 0); DockPanel.SetDock(reset, Dock.Right); rf.Children.Add(reset);
-            var pick = Ui.Btn("Change...", () =>
+            sp.Children.Add(Ui.Section("Received files"));
+            var rf = new DockPanel();
+            var reset = Ui.Ghost("Downloads", () => { c.S.ReceiveFolder = null; c.S.Save(); Build(); }); reset.ToolTip = "Back to Downloads\\Hallow Assist"; reset.Margin = new Thickness(4, 0, 0, 0); DockPanel.SetDock(reset, Dock.Right); rf.Children.Add(reset);
+            var pick = Ui.Ghost("Change...", () =>
             {
                 using (var d = new System.Windows.Forms.FolderBrowserDialog { Description = "Where should files you receive go?", SelectedPath = c.S.ReceiveDir() })
                     if (d.ShowDialog() == System.Windows.Forms.DialogResult.OK && System.IO.Directory.Exists(d.SelectedPath)) { c.S.ReceiveFolder = d.SelectedPath; c.S.Save(); Build(); }
             });
-            pick.Margin = new Thickness(8, 0, 0, 0); DockPanel.SetDock(pick, Dock.Right); rf.Children.Add(pick);
+            pick.Margin = new Thickness(12, 0, 0, 0); DockPanel.SetDock(pick, Dock.Right); rf.Children.Add(pick);
             var rp = Ui.T(Snap.On ? @"C:\Users\you\Downloads\Hallow Assist" : c.S.ReceiveDir(), 12.5); rp.VerticalAlignment = VerticalAlignment.Center; rp.TextTrimming = TextTrimming.CharacterEllipsis; rf.Children.Add(rp);   // --snap: never a real path
             sp.Children.Add(rf);
-            var row = Ui.Row(Ui.Btn("Check for updates", () => c.CheckForUpdate(true)), Ui.Btn("Connection history", () => c.ShowHistory()), Ui.Btn("Open received files", () => OpenFolder(c.S.ReceiveDir())), Ui.Btn("Open recordings", () => OpenFolder(SessionRecorder.DefaultFolder())));
-            row.Margin = new Thickness(0, 8, 0, 8); sp.Children.Add(row);
+            // (Check for updates, Connection history, received files and recordings: the More menu, top right)
+            var foot = Ui.Muted("Everything between the two PCs is end-to-end encrypted; your relay can't see screens, keys or chat.  ·  Icons: Font Awesome Free (CC BY 4.0)", 11, 0); foot.Margin = new Thickness(0, 20, 0, 0); sp.Children.Add(foot);
             return sp;
         }
         static void OpenFolder(string dir) { try { System.IO.Directory.CreateDirectory(dir); System.Diagnostics.Process.Start("explorer.exe", "\"" + dir + "\""); } catch { } }

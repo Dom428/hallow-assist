@@ -79,6 +79,7 @@ namespace HallowAssist
             { "#55496A", "#B4A9C6" },   // hovered border
             { "#ECE8F4", "#1E1A26" },   // text
             { "#8F88A0", "#6B6478" },   // muted text
+            { "#CFC8DC", "#423B50" },   // quiet button text (v1.13, as Hallow Hub)
             { "#A98BE0", "#7A5CC0" },   // lilac
             { "#C8414B", "#F6D5D8" },   // pressed toggle (red tint)
             { "#E05A64", "#C2333F" },   // red

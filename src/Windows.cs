@@ -195,7 +195,12 @@ namespace HallowAssist
         void Go() { var t = box.Text.Trim(); if (t.Length == 0) return; if (Send != null) Send(t); Add("You", t, true); box.Text = ""; }
         public void Add(string who, string text, bool me)
         {
-            var tb = Ui.T(who + ": " + text, 12.5, false, me ? Ui.Accent : null, 4); log.Children.Add(tb); scroll.ScrollToEnd();
+            // v1.13: a small muted name over each message; yours on a slightly lighter surface
+            var sp = new StackPanel();
+            sp.Children.Add(new TextBlock { Text = who, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Ui.R("Muted"), Margin = new Thickness(0, 0, 0, 2) });
+            sp.Children.Add(Ui.T(text, 13));
+            log.Children.Add(new Border { Child = sp, Background = me ? Ui.R("PanelHi") : Ui.R("Panel"), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 10, 7), Margin = new Thickness(me ? 40 : 0, 0, me ? 0 : 40, 6) });
+            scroll.ScrollToEnd();
         }
         public void ForceClose() { Closing += (s, e) => e.Cancel = false; Close(); }
     }
@@ -219,7 +224,7 @@ namespace HallowAssist
             sp.Children.Add(p1); sp.Children.Add(Ui.Muted("Again:", 12, 4)); sp.Children.Add(p2);
             err = Ui.T("", 12, false, Ui.Amber, 8); sp.Children.Add(err);
             sp.Children.Add(Ui.Muted("The password is never stored - only a key made from it, encrypted for your Windows account.", 11.5, 12));
-            var cancel = Ui.Btn("Cancel", () => { DialogResult = false; }); cancel.IsCancel = true;
+            var cancel = Ui.Ghost("Cancel", () => { DialogResult = false; }); cancel.IsCancel = true;
             var ok = Ui.Btn("Turn on", () => { var e = Check(p1.Password, p2.Password); if (e != null) { err.Text = e; return; } Password = p1.Password; DialogResult = true; }, true); ok.Margin = new Thickness(0);
             var row = Ui.Row(cancel, ok); row.HorizontalAlignment = HorizontalAlignment.Right; sp.Children.Add(row);
             Content = sp;
@@ -265,12 +270,12 @@ namespace HallowAssist
                 pw = Ui.PasswordField();
                 sp.Children.Add(pw);
             }
-            remember = new CheckBox { Content = "Remember the password on this PC", IsChecked = false, Foreground = Ui.R("Text"), Margin = new Thickness(0, 4, 0, 4) };
+            remember = new CheckBox { Content = "Remember the password on this PC", IsChecked = false, Style = Ui.S("Switch") };   // v1.13: a switch like the others
             sp.Children.Add(remember);
             sp.Children.Add(Ui.Muted("Off: you type the password each time. On: it's kept as a key made from it, encrypted for your Windows account - " +
                 "but anyone who can sign in as you on this PC could then connect to that PC. If the password changes there, the key is forgotten.", 11.5, 10));
             err = Ui.T("", 12, false, Ui.Amber, 8); sp.Children.Add(err);
-            var cancel = Ui.Btn("Cancel", () => { DialogResult = false; }); cancel.IsCancel = true;
+            var cancel = Ui.Ghost("Cancel", () => { DialogResult = false; }); cancel.IsCancel = true;
             var ok = Ui.Btn("Save", () =>
             {
                 var c = Code ?? Kdf.NormCode(codeBox.Text);
@@ -299,8 +304,8 @@ namespace HallowAssist
             DateTime when = DateTime.Now; try { when = System.IO.File.GetLastWriteTime(file); } catch { }
             sp.Children.Add(Ui.Muted("On " + when.ToString("d MMM yyyy, HH:mm") + ". A report was saved on this PC - nothing was sent anywhere.", 12.5, 14));
             var row = new WrapPanel();
-            row.Children.Add(Ui.Btn("Show details", () => { try { System.Diagnostics.Process.Start("notepad.exe", "\"" + file + "\""); } catch { } }));
-            row.Children.Add(Ui.Btn("Open folder", () => { try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\""); } catch { } }));
+            row.Children.Add(Ui.Ghost("Show details", () => { try { System.Diagnostics.Process.Start("notepad.exe", "\"" + file + "\""); } catch { } }));
+            row.Children.Add(Ui.Ghost("Open folder", () => { try { System.Diagnostics.Process.Start("explorer.exe", "/select,\"" + file + "\""); } catch { } }));
             var ok = Ui.Btn("OK", () => w.Close(), true); ok.MinWidth = 70; row.Children.Add(ok);
             sp.Children.Add(row); w.Content = sp;
             return w;
