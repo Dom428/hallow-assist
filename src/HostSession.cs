@@ -102,6 +102,9 @@ namespace HallowAssist
 
         void OnText(string s)
         {
+            // v1.14: a session that has ended stays ended - a helper who says goodbye and leaves at once (the phone app does) made the relay's
+            // "peer-left" arrive right after the "bye", and that put an ended session back to "waiting" on a closed relay link
+            if (Volatile.Read(ref ended) == 1) return;
             var m = Msg.FromJson(s); var t = Msg.Str(m, "t");
             switch (t)
             {
@@ -147,7 +150,7 @@ namespace HallowAssist
 
         void OnBinary(byte[] b)
         {
-            if (b.Length == 0) return;
+            if (b.Length == 0 || Volatile.Read(ref ended) == 1) return;   // v1.14: nothing after the end
             if (b[0] == Channel.Sealed) { OnSealed(b); return; }
             lock (gate)
             {
@@ -263,7 +266,7 @@ namespace HallowAssist
                     if (State != HostState.Checking || HelperName != null) return;
                     var name = (Msg.Str(m, "name") ?? "").Trim(); var clean = new string(name.Where(ch => !char.IsControl(ch)).ToArray());
                     HelperName = clean.Length == 0 ? "Someone" : clean.Length > 40 ? clean.Substring(0, 40) : clean;
-                    HelperClient = Msg.Str(m, "client") == "browser" ? "browser" : "app";
+                    HelperClient = HelperKind.Of(Msg.Str(m, "client"));   // v1.14: "android" = a phone
                     Files.PeerBatches = Msg.Bool(m, "files2");   // v1.5
                     State = HostState.Asking;
                 }

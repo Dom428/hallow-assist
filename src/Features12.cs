@@ -101,7 +101,7 @@ namespace HallowAssist
             var day = s.Date == now.Date ? "Today" : s.Date == now.Date.AddDays(-1) ? "Yesterday" : s.ToString("d MMM yyyy");
             var mins = end > s ? (int)Math.Round((end - s).TotalMinutes) : 0;
             var len = end <= s ? "still connected" : mins < 1 ? "under a minute" : mins < 60 ? mins + " min" : (mins / 60) + " h " + (mins % 60) + " min";
-            return day + " " + s.ToString("HH:mm") + "  -  " + (e.Helper ?? "Someone") + (e.Client == "browser" ? " (browser)" : "") + "  -  " + len +
+            return day + " " + s.ToString("HH:mm") + "  -  " + (e.Helper ?? "Someone") + HelperKind.HistoryTag(e.Client) + "  -  " + len +
                 (e.InputUsed ? "  -  used your mouse and keyboard" : e.ControlAllowed ? "  -  could use your mouse and keyboard" : "  -  view only") +
                 (e.FilesReceived > 0 ? "  -  " + e.FilesReceived + (e.FilesReceived == 1 ? " file" : " files") + " received" : "") + (e.Unattended ? "  -  unattended" : "") + (e.Recorded ? "  -  recorded by the helper" : "") +
                 (e.Copies != null && e.Copies.Count > 0 ? string.Concat(e.Copies.Where(c => c != null).Select(c => "  -  " + OwnFiles.Describe(c))) : "");   // v1.7

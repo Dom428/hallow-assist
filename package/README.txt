@@ -24,6 +24,13 @@ HELPING SOMEONE
   files, files both ways (they're asked first), picture quality, recording on your PC.
 - Ctrl+Alt+Del and admin (UAC) prompts can't be used remotely: they click those themselves.
 
+NEW IN 1.14
+- Helping from a phone: Hallow Assist for Android (a separate app). Your PC's Allow question then
+  says "They're using Hallow Assist on a phone.", and Connection history writes "(phone)".
+- Relay 1.3 can hand out the Android app's signed updates (APP_DIR - see NAS-DEPLOY.md).
+- Fix: when a helper said goodbye and left at once, this PC could go back to "waiting" on a
+  closed code (with unattended access: unreachable until Hallow Assist restarted).
+
 NEW IN 1.13.2
 - Update prompts show the full version number (e.g. v1.4.1).
 

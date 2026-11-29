@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { upgrade } from './ws.js';
 
-export const VERSION = '1.2';
+export const VERSION = '1.3';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 export function config(env = process.env) {
@@ -29,8 +29,15 @@ export function config(env = process.env) {
     guessLimit: num(env.JOIN_FAILS_PER_10_MIN, 10),
     joinLimit: num(env.JOINS_PER_10_MIN, 40),
     log: env.LOG !== 'off',
+    // 1.3: a folder with Hallow Assist for Android's signed update (latest.json + HallowAssist-<version>.apk, written by the
+    // Android repo's tools\publish-update.ps1). Empty = no /app/ at all.
+    appDir: String(env.APP_DIR || '').trim(),
   };
 }
+
+// 1.3: the only names served under /app/ - the phone app's signed manifest and the APK it names (the phone checks the
+// signature, size and SHA-256 itself; the relay just hands the files out, read-only)
+export const APP_FILE = /^(latest\.json|HallowAssist-\d{1,4}(\.\d{1,4}){1,2}\.apk)$/;
 
 // The 9-digit code of an unattended PC comes from a secret only that PC knows, so nobody can take it over.
 export function persistentCode(secret) {
@@ -196,6 +203,19 @@ export function createRelay(opts = {}) {
     if (u.pathname === '/config.json') {
       res.writeHead(200, headers(req, 'application/json'));
       return res.end(JSON.stringify({ publicUrl: cfg.publicUrl || null, version: VERSION }));
+    }
+    // 1.3: Hallow Assist for Android's updates, only when APP_DIR is set, only the two kinds of name in APP_FILE
+    if (u.pathname.startsWith('/app/')) {
+      const f = u.pathname.slice(5);
+      if (!cfg.appDir || !APP_FILE.test(f)) { res.writeHead(404, headers(req, 'text/plain; charset=utf-8')); return res.end('Not found'); }
+      const full = path.join(cfg.appDir, f);
+      return fs.stat(full, (err, st) => {
+        if (err || !st.isFile()) { res.writeHead(404, headers(req, 'text/plain; charset=utf-8')); return res.end('Not found'); }
+        const type = f.endsWith('.apk') ? 'application/vnd.android.package-archive' : 'application/json';
+        res.writeHead(200, { ...headers(req, type), 'Cache-Control': 'no-store', 'Content-Length': st.size });
+        if (req.method === 'HEAD') return res.end();
+        const s = fs.createReadStream(full); s.on('error', () => res.destroy()); s.pipe(res);
+      });
     }
     let name = u.pathname === '/' ? 'index.html' : u.pathname.slice(1);
     if (!FILES.has(name)) { res.writeHead(404, headers(req, 'text/plain; charset=utf-8')); return res.end('Not found'); }

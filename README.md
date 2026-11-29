@@ -22,6 +22,8 @@ end-to-end encrypted.
   session on your PC - their red bar says "Recording" the whole time.
 - In the browser on a phone or tablet: tap = click, long press = right click, one finger drag = drag, two fingers =
   scroll, pinch = zoom, an on-screen keyboard with Esc/Tab/Ctrl/Alt/Win/arrow keys. Works in landscape.
+- On Android there's also **Hallow Assist for Android** (1.14): the same protocol as the browser, plus Your PCs with remembered keys
+  in the phone's keystore, Wake, a trackpad mode and files into Downloads. The PC asks exactly the same question.
 
 ## What it won't do (on purpose)
 
@@ -57,6 +59,14 @@ end-to-end encrypted.
 
 ## What's new
 
+- **1.14** - **Helping from a phone: Hallow Assist for Android 1.0** (a separate app, the helper's side only) speaks exactly the
+  browser viewer's protocol through your relay. Your PC now tells you so: the Allow question ends with *They're using Hallow Assist
+  on a phone.* and Connection history writes *(phone)* after the helper's name. Nothing else is different for a phone - the same
+  question, red bar, Ctrl+Alt+End and limits. **Relay 1.3** can also hand out the Android app's signed updates (`<relay>/app/`,
+  only when you set `APP_DIR` - see [NAS-DEPLOY.md](NAS-DEPLOY.md)); redeploy the relay to use it. **Fix**: when a helper said
+  goodbye and left in the same moment (the phone app does), this PC could go back to *waiting* on a closed code - and with
+  unattended access, stay unreachable until Hallow Assist was restarted. An ended session now stays ended (unattended access then
+  reconnects by itself as usual).
 - **1.13.2** - Update prompts show the full version number (e.g. v1.4.1).
 - **1.13.1** - Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About.
 - **1.13** - **A cleaner, calmer look matching Hallow Hub**: page tabs at the top (**Help**, **Settings**) with a More menu

@@ -196,3 +196,33 @@ test('status: only unattended codes are reported (online / busy), never one-time
   assert.equal(m.reason, 'rate-limited');
   await r.close();
 });
+
+// 1.3: Hallow Assist for Android's updates under /app/ - only with APP_DIR, only latest.json and HallowAssist-<version>.apk
+test('app updates (1.3): /app/ serves only latest.json and HallowAssist-<version>.apk from APP_DIR; nothing without it', async () => {
+  const fs = await import('node:fs'); const os = await import('node:os'); const path = await import('node:path');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'assist-app-'));
+  try {
+    const apk = Buffer.from(Array.from({ length: 70000 }, (_, i) => i % 251));
+    fs.writeFileSync(path.join(dir, 'latest.json'), '{"platform":"android","version":"1.0"}');
+    fs.writeFileSync(path.join(dir, 'HallowAssist-1.0.apk'), apk);
+    fs.writeFileSync(path.join(dir, 'secret.txt'), 'no');
+    fs.mkdirSync(path.join(dir, 'HallowAssist-2.0.apk'));
+    const off = await start();
+    assert.equal((await fetch(`http://127.0.0.1:${off.port}/app/latest.json`)).status, 404, 'no APP_DIR: no updates');
+    await off.r.close();
+    const { r, port } = await start({ appDir: dir });
+    const base = `http://127.0.0.1:${port}/app/`;
+    const j = await fetch(base + 'latest.json'); assert.equal(j.status, 200);
+    assert.equal(j.headers.get('content-type'), 'application/json'); assert.equal(j.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await j.json(), { platform: 'android', version: '1.0' });
+    const a = await fetch(base + 'HallowAssist-1.0.apk'); assert.equal(a.status, 200);
+    assert.equal(a.headers.get('content-type'), 'application/vnd.android.package-archive');
+    assert.ok(Buffer.from(await a.arrayBuffer()).equals(apk));
+    assert.equal((await fetch(base + 'HallowAssist-1.0.apk', { method: 'HEAD' })).headers.get('content-length'), '70000');
+    for (const p of ['secret.txt', 'HallowAssist-1.1.apk', 'HallowAssist-2.0.apk', '..%2frelay.js', '%2e%2e/relay.js', 'latest.json.tmp', 'Other-1.0.apk', 'HallowAssist-x.apk', ''])
+      assert.equal((await fetch(base + p)).status, 404, p);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/app`)).status, 404);
+    assert.equal((await (await fetch(`http://127.0.0.1:${port}/healthz`)).json()).version, '1.3');
+    await r.close();
+  } finally { fs.rmSync(dir, { recursive: true, force: true }); }
+});

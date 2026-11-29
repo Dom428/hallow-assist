@@ -19,14 +19,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Assist")]
 [assembly: AssemblyProduct("Hallow Assist")]
 [assembly: AssemblyDescription("Remote help for friends and family")]
-[assembly: AssemblyVersion("1.13.2.0")]
-[assembly: AssemblyFileVersion("1.13.2.0")]
+[assembly: AssemblyVersion("1.14.0.0")]
+[assembly: AssemblyFileVersion("1.14.0.0")]
 
 namespace HallowAssist
 {
     public static class Program
     {
-        public const string Version = "1.13.2";
+        public const string Version = "1.14";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -82,7 +82,7 @@ namespace HallowAssist
             Look.Light = false; LoadTheme(app);
             var vs = new ViewerSession(new Uri("wss://assist.example.com/ws"), "481207365", "K7MX2P", "Dom") { Safety = "4827", State = ViewerState.Waiting, Status = "Connected securely. Waiting for them to click Allow..." };
             var vw = new ViewerWindow(vs, "481207365"); vw.Refresh();
-            var cw = new ConsentWindow("Dom", "4827", false);
+            var cw = new ConsentWindow("Dom", "4827", HelperKind.App);
             var oldDict = app.Resources.MergedDictionaries[0]; var colors = Ui.ColorMap(false, AccentHex, true, AccentHex);
             Look.Light = true; LoadTheme(app); var newDict = app.Resources.MergedDictionaries[0];
             foreach (Window w in new Window[] { vw, cw }) { Ui.Retheme(w, oldDict, newDict, colors); w.Background = Ui.R("Bg"); w.Foreground = Ui.R("Text"); }
@@ -104,7 +104,8 @@ namespace HallowAssist
             main.Build(); Snap.Save(main, Path.Combine(dir, "main-unattended.png"), 860, 0);
             main.ShowSettings(true); Snap.Save(main, Path.Combine(dir, "main-settings-unattended.png"), 860, 0);   // v1.13: the Settings page
             main.Say("Saved. Checking https://assist.example.com/healthz ..."); Snap.Save(main, Path.Combine(dir, "main-settings-status.png"), 860, 0); main.Say(""); main.ShowSettings(false);
-            Snap.Save(new ConsentWindow("Dom", "4827", false), Path.Combine(dir, "consent.png"), 470, 0);
+            Snap.Save(new ConsentWindow("Dom", "4827", HelperKind.App), Path.Combine(dir, "consent.png"), 470, 0);
+            Snap.Save(new ConsentWindow("Dom", "4827", HelperKind.Phone), Path.Combine(dir, "consent-phone.png"), 470, 0);   // v1.14
             var bar = new HelpBar(); bar.Update("Dom", true, false, false, "4827", true); Snap.Save(bar, Path.Combine(dir, "bar.png"), 860, 0);
             var bar2 = new HelpBar(); bar2.Update("Dom", false, true, false, "4827", true); Snap.Save(bar2, Path.Combine(dir, "bar-viewonly.png"), 860, 0);
             var bar3 = new HelpBar(); bar3.Update("Dom", true, false, true, "4827", true); Snap.Save(bar3, Path.Combine(dir, "bar-unattended.png"), 900, 0);
@@ -371,7 +372,7 @@ namespace HallowAssist
             if (h != host) { answer(new ConsentAnswer()); return; }
             Log("consent asked for " + name);
             if (AssistSettings.Headless) { pendingConsent = answer; WriteStatus(); return; }
-            consent = new ConsentWindow(name, safety, h.HelperClient == "browser");
+            consent = new ConsentWindow(name, safety, h.HelperClient);
             consent.Answered += a => answer(a);
             consent.Show(); consent.Activate();
         }
@@ -910,7 +911,7 @@ namespace HallowAssist
         {
             var t = new Dictionary<string, object>();
             var h = host;
-            if (h != null) { t["host"] = h.State.ToString(); t["helper"] = h.HelperName; t["control"] = h.Control; t["clipboard"] = h.Clipboard; t["safety"] = h.Safety; t["framesSent"] = h.FramesSent; t["wrong"] = h.WrongPasswords; t["endReason"] = h.EndReason; t["unattendedHost"] = h.Unattended; t["inputEvents"] = h.InputEvents; t["screen"] = h.ScreenKind; t["direct"] = h.Direct; t["drawStrokes"] = DrawStrokes; t["soundShared"] = h.SoundShared; t["soundFlowing"] = h.SoundFlowing; t["audioSent"] = h.AudioPackets;
+            if (h != null) { t["host"] = h.State.ToString(); t["helper"] = h.HelperName; t["helperClient"] = h.HelperClient; t["control"] = h.Control; t["clipboard"] = h.Clipboard; t["safety"] = h.Safety; t["framesSent"] = h.FramesSent; t["wrong"] = h.WrongPasswords; t["endReason"] = h.EndReason; t["unattendedHost"] = h.Unattended; t["inputEvents"] = h.InputEvents; t["screen"] = h.ScreenKind; t["direct"] = h.Direct; t["drawStrokes"] = DrawStrokes; t["soundShared"] = h.SoundShared; t["soundFlowing"] = h.SoundFlowing; t["audioSent"] = h.AudioPackets;
                 t["recording"] = h.RecordingAsked; t["recNotice"] = h.RecordingNoticeShown; t["recNoticeAt"] = h.NoticeShownAt; }
             t["barText"] = h != null && h.State == HostState.Connected ? string.Join(" | ", HelpBar.Lines(h.HelperName, h.Control, h.Clipboard, h.Unattended, h.Safety, hotkeyOk, h.SoundShared, h.RecordingAsked, h.ClipboardBy)) : null; t["wake"] = WakeState;
             t["pcs"] = S.Pcs.Select(p => new Dictionary<string, object> { { "code", p.Code }, { "name", p.Name }, { "mac", p.Mac }, { "keysItem", p.KeysItem }, { "remembered", p.Key != null } }).ToArray();

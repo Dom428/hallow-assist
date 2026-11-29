@@ -94,6 +94,19 @@ Finally set `PUBLIC_URL=https://assist.<your domain>` in the `.env` file next to
 | `MAX_SESSIONS` | `200` | Codes open at the same time |
 | `MAX_CONNECTIONS_PER_IP` | `20` | Open connections per visitor |
 | `LOG` | on | `off` = no log lines. Codes, passwords and payloads are never logged either way |
+| `APP_DIR` | empty | Relay 1.3: a folder with Hallow Assist for Android's update (see below). Empty = no `/app/` at all |
+
+## Updates for Hallow Assist for Android (relay 1.3)
+
+The phone app checks `https://assist.<your domain>/app/latest.json` for a newer version. To offer one:
+
+1. In `docker-compose.yml`, uncomment `APP_DIR: "/app-updates"` and the two `volumes` lines (`./android-app` next to the compose
+   file, mounted read-only), then `docker compose up -d`.
+2. On your PC, in the Android repo: `powershell -File tools\publish-update.ps1 -Folder <a folder>`, then copy that folder's
+   `latest.json` and `HallowAssist-<version>.apk` into `android-app` on the NAS.
+
+The relay serves only those two kinds of name from that folder. `latest.json` is signed with the app's own update key (kept on your
+PC, never on the NAS): the phone refuses anything else, and checks the APK's size and SHA-256 before Android checks its signature.
 
 ## Updating
 

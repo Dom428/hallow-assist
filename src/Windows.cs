@@ -19,7 +19,8 @@ namespace HallowAssist
         readonly CheckBox control, clip; readonly TextBlock countdown; int left = 60; DispatcherTimer timer;
         public event Action<ConsentAnswer> Answered;
         bool done;
-        public ConsentWindow(string helper, string safety, bool browser)
+        // v1.14: client = HelperKind (app / browser / phone) - the question says how they're connecting
+        public ConsentWindow(string helper, string safety, string client)
         {
             Ui.Dress(this, "Hallow Assist - someone wants to help", 470);
             ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterScreen; Topmost = true; ShowInTaskbar = true;
@@ -27,7 +28,7 @@ namespace HallowAssist
             sp.Children.Add(Ui.Header("ASSIST", 18)); sp.Children[0].SetValue(MarginProperty, new Thickness(0, 0, 0, 14));
             sp.Children.Add(Ui.T(helper + " wants to see your screen", 18, true, null, 6));
             sp.Children.Add(Ui.Muted("Only say yes if you know " + helper + ", you asked them for help, and you gave them the code and password yourself. " +
-                "Nothing is shared until you click Allow, and you can stop it any time." + (browser ? " They're using a web browser." : ""), 12.5, 12));
+                "Nothing is shared until you click Allow, and you can stop it any time." + HelperKind.ConsentNote(client), 12.5, 12));
             var sb = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 12) };
             var sr = new DockPanel();
             var code = new TextBlock { Text = safety, FontSize = 26, FontWeight = FontWeights.Bold, Foreground = Ui.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) }; DockPanel.SetDock(code, Dock.Left);
