@@ -24,6 +24,9 @@ HELPING SOMEONE
   files, files both ways (they're asked first), picture quality, recording on your PC.
 - Ctrl+Alt+Del and admin (UAC) prompts can't be used remotely: they click those themselves.
 
+NEW IN 1.13.1
+- Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
+
 NEW IN 1.13
 - A cleaner, calmer look matching Hallow Hub: Help and Settings tabs at the top, the rarer
   things (connection history, received files, recordings, updates) in the ... menu.

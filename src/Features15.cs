@@ -424,11 +424,11 @@ namespace HallowAssist
                 if (ff == null) return null;
                 try { ffIn.Close(); } catch { }
                 ffIn = null;
-                if (!ff.WaitForExit(60000)) { KillFf(); Error = "FFmpeg didn't finish the recording in time."; }
+                if (!ff.WaitForExit(60000)) { KillFf(); Error = "The video engine didn't finish the recording in time."; }
                 var ok = ff.HasExited && ff.ExitCode == 0 && File.Exists(tmpVideo);
                 ff.Dispose(); ff = null;
                 if (wav != null) { wav.Close(); wav = null; }
-                if (!ok) { if (Error == null) Error = "FFmpeg couldn't write the recording" + (ffErr.Length > 0 ? " (" + Family.OneLine(ffErr.ToString()) + ")" : "") + "."; TryDelete(tmpWav); return File.Exists(tmpVideo) ? Keep(tmpVideo) : null; }
+                if (!ok) { if (Error == null) Error = "The video engine couldn't write the recording." + (ffErr.Length > 0 ? " Details: FFmpeg: " + Family.OneLine(ffErr.ToString()).TrimEnd('.') + "." : ""); TryDelete(tmpWav); return File.Exists(tmpVideo) ? Keep(tmpVideo) : null; }
                 if (hadAudio && File.Exists(tmpWav))
                 {
                     try

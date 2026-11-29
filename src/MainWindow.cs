@@ -66,7 +66,7 @@ namespace HallowAssist
                 var warn = new Border { Background = Ui.L("#3A2E14"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10, 10, 10), Margin = new Thickness(0, 0, 0, 16) };
                 var wd = new DockPanel();
                 var open = Ui.Ghost("Open Settings", () => ShowSettings(true)); open.Margin = new Thickness(10, 0, 0, 0); open.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(open, Dock.Right); wd.Children.Add(open);
-                var wt = Ui.T("First, set the relay address in Settings. Hallow Assist connects through a relay that you or your helper run - see NAS-DEPLOY.md on GitHub.", 12.5, false, Ui.Amber); wt.VerticalAlignment = VerticalAlignment.Center; wd.Children.Add(wt);
+                var wt = Ui.T("First, set the relay address in Settings. Hallow Assist connects through a relay that you or your helper run - its setup guide is NAS-DEPLOY.md, next to Hallow Assist's README.", 12.5, false, Ui.Amber); wt.VerticalAlignment = VerticalAlignment.Center; wd.Children.Add(wt);
                 warn.Child = wd; hp.Children.Add(warn);
             }
             var grid = new Grid(); grid.ColumnDefinitions.Add(new ColumnDefinition()); grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(16) }); grid.ColumnDefinitions.Add(new ColumnDefinition());
@@ -365,7 +365,17 @@ namespace HallowAssist
             var rp = Ui.T(Snap.On ? @"C:\Users\you\Downloads\Hallow Assist" : c.S.ReceiveDir(), 12.5); rp.VerticalAlignment = VerticalAlignment.Center; rp.TextTrimming = TextTrimming.CharacterEllipsis; rf.Children.Add(rp);   // --snap: never a real path
             sp.Children.Add(rf);
             // (Check for updates, Connection history, received files and recordings: the More menu, top right)
-            var foot = Ui.Muted("Everything between the two PCs is end-to-end encrypted; your relay can't see screens, keys or chat.  ·  Icons: Font Awesome Free (CC BY 4.0)", 11, 0); foot.Margin = new Thickness(0, 20, 0, 0); sp.Children.Add(foot);
+            // v1.13.1: About - the one place that names what powers Hallow Assist (everyday screens use Hallow's own words)
+            sp.Children.Add(Ui.Section("About"));
+            sp.Children.Add(Ui.T("Hallow Assist " + Program.Version, 13, true));
+            sp.Children.Add(Ui.Muted("Everything between the two PCs is end-to-end encrypted; your relay can't see screens, keys or chat. What powers it:", 11.5, 4));
+            foreach (var l in new[] {
+                "- Your own Hallow Assist relay (Node.js, no add-ons), run by you or your helper - it only passes sealed messages along",
+                "- Windows' own cryptography (CNG: ECDH P-256, AES-256-GCM); WebCrypto in the browser viewer",
+                "- FFmpeg from Hallow Clips, if it's on this PC: MP4 session recordings (otherwise a plain AVI; never downloaded here)",
+                "- GitHub Releases: where the update check and updates come from",
+                "- Font Awesome Free icons (CC BY 4.0)" })
+                sp.Children.Add(Ui.Muted(l, 11, 2));
             return sp;
         }
         static void OpenFolder(string dir) { try { System.IO.Directory.CreateDirectory(dir); System.Diagnostics.Process.Start("explorer.exe", "\"" + dir + "\""); } catch { } }

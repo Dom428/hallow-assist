@@ -57,6 +57,7 @@ end-to-end encrypted.
 
 ## What's new
 
+- **1.13.1** - Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About.
 - **1.13** - **A cleaner, calmer look matching Hallow Hub**: page tabs at the top (**Help**, **Settings**) with a More menu
   (connection history, received files, recordings, check for updates), cards without frames, Your PCs as quiet rows, small
   section labels in Settings, a slim status bar at the bottom, and in the helper's window quiet toggles with copied files,
