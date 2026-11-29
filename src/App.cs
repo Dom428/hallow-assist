@@ -19,14 +19,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Assist")]
 [assembly: AssemblyProduct("Hallow Assist")]
 [assembly: AssemblyDescription("Remote help for friends and family")]
-[assembly: AssemblyVersion("1.13.1.0")]
-[assembly: AssemblyFileVersion("1.13.1.0")]
+[assembly: AssemblyVersion("1.13.2.0")]
+[assembly: AssemblyFileVersion("1.13.2.0")]
 
 namespace HallowAssist
 {
     public static class Program
     {
-        public const string Version = "1.13.1";
+        public const string Version = "1.13.2";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -860,7 +860,7 @@ namespace HallowAssist
                     if (r == null) { if (manual && main != null) main.Say("Couldn't reach the update server - try again later.", Ui.Amber); return; }
                     if (!Updater.IsNewer(r)) { if (manual && main != null) main.Say("You have the newest version (v" + Program.Version + ").", Ui.Green); return; }
                     pending = r;
-                    if (main != null) { main.UpdateBtn.Content = "Update to v" + r.Version.ToString(2); main.UpdateBtn.Visibility = Visibility.Visible; main.Say("Hallow Assist v" + r.Version.ToString(2) + " is out - click Update at the top.", Ui.Green); }
+                    if (main != null) { main.UpdateBtn.Content = "Update to v" + Updater.Ver(r.Version); main.UpdateBtn.Visibility = Visibility.Visible; main.Say("Hallow Assist v" + Updater.Ver(r.Version) + " is out - click Update at the top.", Ui.Green); }
                 }));
             }) { IsBackground = true }.Start();
         }
@@ -868,9 +868,9 @@ namespace HallowAssist
         {
             if (pending == null) return;
             if (SessionActive()) { MessageBox.Show(main, "Finish the session first - updating restarts Hallow Assist.", "Hallow Assist"); return; }
-            if (MessageBox.Show(main, "Install Hallow Assist v" + pending.Version.ToString(2) + " now?\n\nIt downloads the new version, checks the file and puts the new version in place. Your settings stay.", "Update Hallow Assist", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (MessageBox.Show(main, "Install Hallow Assist v" + Updater.Ver(pending.Version) + " now?\n\nIt downloads the new version, checks the file and puts the new version in place. Your settings stay.", "Update Hallow Assist", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
             var r = pending; main.UpdateBtn.IsEnabled = false; main.UpdateBtn.Content = "Updating...";
-            new Thread(() => { var err = Updater.Install(r); ui.BeginInvoke(new Action(() => { if (err != null) { main.Say(err, Ui.Amber); main.UpdateBtn.IsEnabled = true; main.UpdateBtn.Content = "Update to v" + r.Version.ToString(2); } else main.Say("Installing the update..."); })); }) { IsBackground = true }.Start();
+            new Thread(() => { var err = Updater.Install(r); ui.BeginInvoke(new Action(() => { if (err != null) { main.Say(err, Ui.Amber); main.UpdateBtn.IsEnabled = true; main.UpdateBtn.Content = "Update to v" + Updater.Ver(r.Version); } else main.Say("Installing the update..."); })); }) { IsBackground = true }.Start();
         }
         public void CheckRelay(Action<string> done)
         {

@@ -24,6 +24,9 @@ HELPING SOMEONE
   files, files both ways (they're asked first), picture quality, recording on your PC.
 - Ctrl+Alt+Del and admin (UAC) prompts can't be used remotely: they click those themselves.
 
+NEW IN 1.13.2
+- Update prompts show the full version number (e.g. v1.4.1).
+
 NEW IN 1.13.1
 - Cleaner wording: Hallow's own names on everyday screens; the parts that power it are listed under Settings > About
 
