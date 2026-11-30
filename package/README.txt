@@ -24,6 +24,12 @@ HELPING SOMEONE
   files, files both ways (they're asked first), picture quality, recording on your PC.
 - Ctrl+Alt+Del and admin (UAC) prompts can't be used remotely: they click those themselves.
 
+NEW IN 1.15
+- Helping with someone's phone: in Hallow Assist for Android 1.3 they tap Get help and read you a
+  code and password - type them under Help someone. Their phone asks them first (your name and the
+  safety code). You see the phone's screen in a narrow window, view-only: chat, and click their
+  screen to send "Look near the top right of your screen". Never recorded. Same relay - no update.
+
 NEW IN 1.14
 - Helping from a phone: Hallow Assist for Android (a separate app). Your PC's Allow question then
   says "They're using Hallow Assist on a phone.", and Connection history writes "(phone)".

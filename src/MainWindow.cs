@@ -192,7 +192,7 @@ namespace HallowAssist
             }
             AddYourPcs(v);
             if (c.S.Pcs.Count > 0) helpSomeone.Children.Add(Ui.Section("With a code", 14));
-            helpSomeone.Children.Add(Ui.Muted("Ask them to open Hallow Assist and click Get help, then type what it shows. Or use any browser (phone, tablet, TV) at your relay's address.", 12.5, 10));
+            helpSomeone.Children.Add(Ui.Muted("Ask them to open Hallow Assist and click Get help - on their PC, or on their Android phone (you see its screen, view-only) - then type what it shows. Or use any browser (phone, tablet, TV) at your relay's address.", 12.5, 10));
             var g = new Grid(); g.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(92) }); g.ColumnDefinitions.Add(new ColumnDefinition());
             for (int i = 0; i < 3; i++) g.RowDefinitions.Add(new RowDefinition { Height = new GridLength(40) });
             code = Ui.Field(keepCode); code.FontSize = 16; code.MaxLength = 13; pw = Ui.Field(); pw.FontSize = 16; pw.CharacterCasing = CharacterCasing.Normal; nameBox = Ui.Field(c.S.Name); nameBox.MaxLength = 40;

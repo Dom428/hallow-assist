@@ -24,6 +24,10 @@ end-to-end encrypted.
   scroll, pinch = zoom, an on-screen keyboard with Esc/Tab/Ctrl/Alt/Win/arrow keys. Works in landscape.
 - On Android there's also **Hallow Assist for Android** (1.14): the same protocol as the browser, plus Your PCs with remembered keys
   in the phone's keystore, Wake, a trackpad mode and files into Downloads. The PC asks exactly the same question.
+- **Helping with someone's phone** (1.15): in Hallow Assist for Android 1.3 they tap *Get help* and read you a code and
+  password; type them under Help someone as for a PC. Their phone asks them (your name and the safety code) before anything is
+  shared, then you see its screen in a narrow window - **view-only**: you chat, and a click on their screen sends a chat line
+  saying where to look. Never recorded.
 
 ## What it won't do (on purpose)
 
@@ -59,6 +63,16 @@ end-to-end encrypted.
 
 ## What's new
 
+- **1.15** - **Helping with someone's phone**: Hallow Assist for Android 1.3's **Get help** shares the phone's screen with you,
+  view-only. The phone is the host of an ordinary Hallow Assist session through your relay (**no relay update needed** - same
+  code, password, key agreement and encryption), so you just type its code and password under **Help someone**. Before anything
+  is shared the phone asks its person (*"Dom wants to see your screen"*, with the 4-digit safety code; Android also asks its own
+  question and shows a notification the whole time). Then the viewer window turns into a **narrow phone-shaped window** with only
+  **Chat** and **Disconnect**: no control (a phone takes no input from Hallow Assist at all), no clipboard, files, sound,
+  monitors or **recording** (a phone session is never recorded), and no direct-connection offer (so no firewall question). To
+  show where to tap, **click their screen**: they get a chat line - *"Look near the top right of your screen (92% across, 8%
+  down)."* - and you see a ring there for a moment. The status line says *not recorded*. It ends when they stop sharing, their
+  screen turns off, nothing happens for 10 minutes, or you Disconnect. Light and dark as usual.
 - **1.14** - **Helping from a phone: Hallow Assist for Android 1.0** (a separate app, the helper's side only) speaks exactly the
   browser viewer's protocol through your relay. Your PC now tells you so: the Allow question ends with *They're using Hallow Assist
   on a phone.* and Connection history writes *(phone)* after the helper's name. Nothing else is different for a phone - the same

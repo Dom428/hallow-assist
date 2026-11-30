@@ -25,6 +25,8 @@ namespace HallowAssist
         WriteableBitmap wb; ChatWindow chat;
         bool controlOn = true; int pending; System.Drawing.Rectangle dirty = System.Drawing.Rectangle.Empty; readonly object dirtyLock = new object();
         long lastFrames, lastBytes; DateTime lastStats = DateTime.UtcNow;
+        // v1.15: their phone (view-only): a narrow window, only Chat and Disconnect; a click points (a chat line + a ring here)
+        bool phoneLayout; readonly Canvas marks; readonly Button sendFileBtn, moreBtn; readonly Grid stageGrid;
 
         public ViewerWindow(ViewerSession session, string code)
         {
@@ -63,7 +65,7 @@ namespace HallowAssist
             recBtn.Click += (s, e) => { if (v.Rec == ViewerSession.RecState.Off) Note(v.StartRecording() ?? ""); else v.StopRecording("You stopped recording.", true); Refresh(); };
             bar.Children.Add(recBtn);
             bar.Children.Add(Bb("Chat", OpenChat));
-            bar.Children.Add(Bb("Send a file", PickFile));
+            sendFileBtn = Bb("Send a file", PickFile); bar.Children.Add(sendFileBtn);
             quality = new ComboBox { Style = Ui.S("Combo"), Width = 130, Margin = new Thickness(0, 2, 4, 2), ToolTip = "Picture quality" };
             foreach (var q in new[] { "Auto quality", "Best picture", "Balanced", "Fastest" }) quality.Items.Add(new ComboBoxItem { Content = q });
             quality.SelectedIndex = 0;
@@ -87,7 +89,7 @@ namespace HallowAssist
             foreach (var it in new[] { sendCopiedBtn, getCopiedBtn, restartBtn, cad }) { ToolTipService.SetShowOnDisabled(it, true); menu.Items.Add(it); }
             var more = Ui.Ghost("More", null, true, "More: copied files, restart their PC, Ctrl+Alt+Del"); more.Margin = new Thickness(0, 2, 6, 2);
             more.ContextMenu = menu; more.Click += (s, e) => Ui.Drop(more, menu);
-            right.Children.Add(more);
+            right.Children.Add(more); moreBtn = more;
             var end = Ui.Btn("Disconnect", () => v.End("You ended the session.", true), true); end.Margin = new Thickness(0, 2, 0, 2);
             right.Children.Add(end);
             DockPanel.SetDock(right, Dock.Right); top.Children.Add(right); top.Children.Add(bar);
@@ -101,8 +103,9 @@ namespace HallowAssist
             // the screen
             img = new Image { Stretch = Stretch.Uniform, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, Cursor = Cursors.Arrow, Focusable = true };
             RenderOptions.SetBitmapScalingMode(img, BitmapScalingMode.HighQuality);
-            var grid = new Grid();
+            var grid = new Grid(); stageGrid = grid;
             grid.Children.Add(img);
+            marks = new Canvas { IsHitTestVisible = false }; grid.Children.Add(marks);   // v1.15: where you pointed on their phone
             var wp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 460 };
             wp.Children.Add(Ui.T("Waiting for them to click Allow...", 17, true, null, 10));
             var sb = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10) };
@@ -122,6 +125,11 @@ namespace HallowAssist
             img.MouseDown += (s, e) =>
             {
                 img.Focus();
+                if (v.HostPhone)   // v1.15: a phone is view-only - a left click points there in a chat line
+                {
+                    if (e.ChangedButton == MouseButton.Left) { int px, py; Norm(e, out px, out py); var said = v.Point(px, py); if (said != null) { ShowMark(e.GetPosition(stageGrid)); if (chat != null) chat.Add("You", said, true); Note("Sent: " + said); } }
+                    e.Handled = true; return;
+                }
                 if (drawOn)
                 {
                     if (e.ChangedButton == MouseButton.Right) { v.ClearDraw(); e.Handled = true; return; }
@@ -136,7 +144,7 @@ namespace HallowAssist
             PreviewKeyUp += (s, e) => Key(e, false);
             Deactivated += (s, e) => ReleaseKeys();
             AllowDrop = true;
-            Drop += (s, e) => { var f = e.Data.GetData(DataFormats.FileDrop) as string[]; if (f != null) foreach (var p in f) Note(v.SendFile(p)); };
+            Drop += (s, e) => { var f = e.Data.GetData(DataFormats.FileDrop) as string[]; if (f == null) return; if (v.HostPhone) { Note("Files can't be sent to their phone in a Get help session."); return; } foreach (var p in f) Note(v.SendFile(p)); };
             Closing += (s, e) => { if (v.State != ViewerState.Ended) v.End("You ended the session.", true); if (chat != null) chat.ForceClose(); };
 
             v.Changed += () => Dispatcher.BeginInvoke(new Action(Refresh));
@@ -223,14 +231,40 @@ namespace HallowAssist
                     b.Click += (s, e) => { v.SetMonitor(n); };
                     monitors.Children.Add(b);
                 }
+            if (v.HostPhone && !phoneLayout) PhoneLayout();
             if (v.State == ViewerState.Ended) { Title = "Hallow Assist - session ended"; waitPanel.Visibility = Visibility.Collapsed; banner.Text = v.EndReason; banner.Visibility = Visibility.Visible; }
+        }
+        // v1.15: their phone - nothing that needs control, a clipboard, files, sound or recording; a tall narrow window shaped like the phone
+        void PhoneLayout()
+        {
+            phoneLayout = true;
+            foreach (var el in new UIElement[] { controlBtn, clipBtn, theirClipBtn, soundBtn, drawBtn, recBtn, sendFileBtn, quality, moreBtn, monitors }) el.Visibility = Visibility.Collapsed;
+            Title = "Hallow Assist - helping with their phone";
+            img.Cursor = Cursors.Hand; MinWidth = 320; MinHeight = 420;
+            // the status line and the stats under each other (side by side they don't fit a narrow window)
+            DockPanel.SetDock(stats, Dock.Bottom); stats.TextWrapping = TextWrapping.Wrap; status.TextWrapping = TextWrapping.Wrap; stats.Margin = new Thickness(0, 2, 0, 0);
+            if (Snap.On) return;
+            var m = v.Monitors.Length > 0 ? v.Monitors[0] : null;
+            var sz = PhoneHost.WindowSize(m != null ? m.W : 0, m != null ? m.H : 0, SystemParameters.WorkArea);
+            Width = sz.Width; Height = sz.Height;
+            Left = SystemParameters.WorkArea.Left + (SystemParameters.WorkArea.Width - Width) / 2; Top = SystemParameters.WorkArea.Top + (SystemParameters.WorkArea.Height - Height) / 2;
+        }
+        // a ring where you pointed, fading out in 2.5 s (only on this PC - their phone gets the chat line)
+        void ShowMark(Point p)
+        {
+            var fill = Ui.AccentFill.Clone(); fill.Opacity = 0.2;
+            var ring = new System.Windows.Shapes.Ellipse { Width = 44, Height = 44, Stroke = Ui.AccentFill, StrokeThickness = 4, Fill = fill };
+            Canvas.SetLeft(ring, p.X - 22); Canvas.SetTop(ring, p.Y - 22); marks.Children.Add(ring);
+            var fade = new System.Windows.Media.Animation.DoubleAnimation(1, 0, TimeSpan.FromSeconds(2.5)) { BeginTime = TimeSpan.FromSeconds(0.6) };
+            fade.Completed += (s, e) => marks.Children.Remove(ring);
+            ring.BeginAnimation(OpacityProperty, fade);
         }
         void ShowStats()
         {
             var now = DateTime.UtcNow; var secs = Math.Max(0.5, (now - lastStats).TotalSeconds);
             var fps = (v.Frames - lastFrames) / secs; var kbps = (v.FrameBytes - lastBytes) * 8 / secs / 1000;
             lastFrames = v.Frames; lastBytes = v.FrameBytes; lastStats = now;
-            if (v.State == ViewerState.Connected) stats.Text = fps.ToString("0") + " fps  ·  " + (kbps >= 1000 ? (kbps / 1000).ToString("0.0") + " Mbit/s" : kbps.ToString("0") + " kbit/s") + "  ·  " + v.RttMs + " ms" + (v.QualityLabel != "" ? "  ·  " + v.QualityLabel : "") + (v.Direct ? "  ·  direct" : "  ·  via relay") + "  ·  encrypted";
+            if (v.State == ViewerState.Connected) stats.Text = fps.ToString("0") + " fps  ·  " + (kbps >= 1000 ? (kbps / 1000).ToString("0.0") + " Mbit/s" : kbps.ToString("0") + " kbit/s") + "  ·  " + v.RttMs + " ms" + (v.QualityLabel != "" ? "  ·  " + v.QualityLabel : "") + (v.Direct ? "  ·  direct" : "  ·  via relay") + "  ·  encrypted" + (v.HostPhone ? PhoneHost.StatusTail : "");
         }
         void OpenChat()
         {
@@ -255,6 +289,38 @@ namespace HallowAssist
             dirty = new System.Drawing.Rectangle(0, 0, src.FrameW, src.FrameH); Paint();
             stats.Text = "15 fps  ·  2.4 Mbit/s  ·  38 ms  ·  good  ·  direct  ·  encrypted";
             Refresh();
+        }
+        // v1.15: a made-up phone screen (a settings list), never a real one; marked = a pointing ring as after a click
+        public void SnapFillPhone(bool marked)
+        {
+            v.State = ViewerState.Connected; v.HostPhone = true; v.Safety = "4827"; v.Status = "Connected."; v.Banner = PhoneHost.Banner;
+            v.Monitors = new[] { new MonitorInfo { W = 1080, H = 2400, Primary = true } };
+            int w = 540, h = 1200;
+            using (var bmp = new System.Drawing.Bitmap(w, h, System.Drawing.Imaging.PixelFormat.Format32bppRgb))
+            {
+                using (var g = System.Drawing.Graphics.FromImage(bmp))
+                {
+                    g.TextRenderingHint = System.Drawing.Text.TextRenderingHint.AntiAliasGridFit;
+                    g.Clear(System.Drawing.Color.FromArgb(246, 244, 250));
+                    using (var top = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(60, 64, 90))) g.FillRectangle(top, 0, 0, w, 48);
+                    using (var f = new System.Drawing.Font("Segoe UI", 15)) g.DrawString("12:41", f, System.Drawing.Brushes.White, 20, 12);
+                    using (var f = new System.Drawing.Font("Segoe UI", 26, System.Drawing.FontStyle.Bold)) g.DrawString("Settings", f, System.Drawing.Brushes.Black, 24, 80);
+                    using (var f = new System.Drawing.Font("Segoe UI", 17)) using (var line = new System.Drawing.Pen(System.Drawing.Color.FromArgb(218, 211, 230)))
+                        foreach (var it in new[] { "Wi-Fi", "Bluetooth", "Display", "Sound", "Notifications", "Battery", "Apps", "Made-up test screen" }.Select((t, i) => new { t, i }))
+                        {
+                            int y = 170 + it.i * 110;
+                            using (var dot = new System.Drawing.SolidBrush(System.Drawing.Color.FromArgb(120 + it.i * 15, 92, 192))) g.FillEllipse(dot, 28, y + 8, 40, 40);
+                            g.DrawString(it.t, f, System.Drawing.Brushes.Black, 92, y + 10); g.DrawLine(line, 92, y + 80, w - 24, y + 80);
+                        }
+                }
+                var bd = bmp.LockBits(new System.Drawing.Rectangle(0, 0, w, h), System.Drawing.Imaging.ImageLockMode.ReadOnly, System.Drawing.Imaging.PixelFormat.Format32bppRgb);
+                lock (v.ScreenLock) { v.Screen.Resize(w, h); for (int y = 0; y < h; y++) Marshal.Copy(bd.Scan0 + y * bd.Stride, v.Screen.Pixels, y * w * 4, w * 4); }
+                bmp.UnlockBits(bd);
+            }
+            dirty = new System.Drawing.Rectangle(0, 0, w, h); Paint();
+            stats.Text = "4 fps  ·  310 kbit/s  ·  64 ms  ·  via relay  ·  encrypted" + PhoneHost.StatusTail;
+            Refresh();
+            if (marked) { v.Status = "Sent: " + PhoneHost.PointText(52000, 9000); Refresh(); }
         }
     }
 }

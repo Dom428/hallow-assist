@@ -27,6 +27,8 @@ namespace HallowAssist
         public IClip Clip; public volatile bool ClipSync; string lastClip;
         public IFileClip FileClip;   // v1.5: copied files
         public bool FromKeys;        // v1.5: the key was made from a password Hallow Keys gave (one of Your PCs)
+        public bool HostPhone;       // v1.15: their screen is a phone (Hallow Assist for Android's Get help) - always view-only, never recorded
+        public bool DirectOffered { get { return directOffered == 1; } }
         int ended;
 
         public event Action Changed;
@@ -211,8 +213,10 @@ namespace HallowAssist
                     object mo; if (m.TryGetValue("monitors", out mo) && mo is System.Collections.ArrayList)
                         foreach (var x in (System.Collections.ArrayList)mo) { var d = x as Dictionary<string, object>; if (d != null) list.Add(new MonitorInfo { W = (int)Msg.Num(d, "w"), H = (int)Msg.Num(d, "h"), Primary = Msg.Bool(d, "primary") }); }
                     Monitors = list.ToArray();
-                    State = ViewerState.Connected; Status = "Connected."; Banner = ControlAllowed ? "" : "View only - they haven't allowed control.";
-                    OfferDirect();
+                    HostPhone = Msg.Bool(m, "phone");   // v1.15
+                    if (HostPhone) { ControlAllowed = false; ClipboardAllowed = false; HostUnattended = false; HostSharesSound = HostHasSound = false; HostCanRecord = false; HostAsksFiles = false; HostClipRemote = false; }
+                    State = ViewerState.Connected; Status = "Connected."; Banner = HostPhone ? PhoneHost.Banner : ControlAllowed ? "" : "View only - they haven't allowed control.";
+                    if (!HostPhone) OfferDirect();   // v1.15: a phone only talks to the relay
                     if (SoundOn) SendJson("t", "sound-want", "on", true);
                     Fire(); break;
                 case "control": ControlAllowed = Msg.Bool(m, "on"); Banner = ControlAllowed ? "" : "They turned off control - you can still see their screen."; Fire(); break;
@@ -303,6 +307,15 @@ namespace HallowAssist
         // v1.2: drawing on their screen (0..65535 across the monitor you're looking at) and restarting your own PC
         public void SendDraw(long id, int[] pts) { if (State == ViewerState.Connected && pts != null && pts.Length >= 2) SendJson("t", "draw", "id", id, "mon", Monitor, "pts", pts); }
         public void ClearDraw() { if (State == ViewerState.Connected) SendJson("t", "draw-clear"); }
+        // v1.15: on a phone, a click says where in a chat line (a phone shows no pointer from here); returns the line sent, or null
+        DateTime lastPoint;
+        public string Point(int nx, int ny)
+        {
+            if (State != ViewerState.Connected || !HostPhone || (DateTime.UtcNow - lastPoint).TotalMilliseconds < 600) return null;
+            lastPoint = DateTime.UtcNow;
+            var t = PhoneHost.PointText(Math.Max(0, Math.Min(65535, nx)), Math.Max(0, Math.Min(65535, ny)));
+            SendJson("t", "chat", "text", t); return t;
+        }
         public bool CanRestart { get { return State == ViewerState.Connected && HostUnattended && !Restarting; } }
         public void RequestRestart() { if (CanRestart) SendJson("t", "restart"); }
         public string HelperName { get { return name; } }
@@ -360,6 +373,7 @@ namespace HallowAssist
         public string StartRecording()
         {
             if (State != ViewerState.Connected) return "Not connected.";
+            if (HostPhone) { Say(PhoneHost.RecordRefused); return PhoneHost.RecordRefused; }   // v1.15
             lock (recGate)
             {
                 if (Rec != RecState.Off) return null;

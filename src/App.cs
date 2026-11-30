@@ -19,14 +19,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Assist")]
 [assembly: AssemblyProduct("Hallow Assist")]
 [assembly: AssemblyDescription("Remote help for friends and family")]
-[assembly: AssemblyVersion("1.14.0.0")]
-[assembly: AssemblyFileVersion("1.14.0.0")]
+[assembly: AssemblyVersion("1.15.0.0")]
+[assembly: AssemblyFileVersion("1.15.0.0")]
 
 namespace HallowAssist
 {
     public static class Program
     {
-        public const string Version = "1.14";
+        public const string Version = "1.15";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -113,6 +113,12 @@ namespace HallowAssist
             var vs = new ViewerSession(new Uri("wss://assist.example.com/ws"), "481207365", "K7MX2P", "Dom") { HostUnattended = true, HostSharesSound = true, HostHasSound = true, SoundOn = true };
             var vw = new ViewerWindow(vs, "481207365"); vw.SnapFill(); Snap.Save(vw, Path.Combine(dir, "viewer.png"), 1180, 760);
             Snap.Save(vw, Path.Combine(dir, "viewer-narrow.png"), 640, 480);   // v1.13: the smallest the window gets
+            // v1.15: helping with their phone (view-only) - the usual size for a phone, the narrowest, and after pointing
+            { var vp = new ViewerSession(new Uri("wss://assist.example.com/ws"), "602481375", "K7MX2P", "Dom");
+              var wp = new ViewerWindow(vp, "602481375"); wp.SnapFillPhone(false);
+              Snap.Save(wp, Path.Combine(dir, "viewer-phone.png"), 470, 900); Snap.Save(wp, Path.Combine(dir, "viewer-phone-narrow.png"), 320, 520);
+              wp.SnapFillPhone(true); Snap.Save(wp, Path.Combine(dir, "viewer-phone-pointed.png"), 470, 900);
+              Snap.Save(wp, Path.Combine(dir, "viewer-phone-landscape.png"), 1000, 560); }
             // v1.5: recording, copied files, the password from Hallow Keys
             var bar5 = new HelpBar(); bar5.Update("Dom", true, true, false, "4827", true, false, true, true); Snap.Save(bar5, Path.Combine(dir, "bar-recording.png"), 1420, 0);
             var vs5 = new ViewerSession(new Uri("wss://assist.example.com/ws"), "481207365", "K7MX2P", "Dom") { ClipboardAllowed = true, HostHasSound = true };
@@ -925,7 +931,8 @@ namespace HallowAssist
             if (v != null) { t["viewer"] = v.State.ToString(); t["viewerSafety"] = v.Safety; t["frames"] = v.Frames; t["controlAllowed"] = v.ControlAllowed; t["clipboardAllowed"] = v.ClipboardAllowed; t["banner"] = v.Banner; t["viewerEnd"] = v.EndReason; t["monitors"] = v.Monitors.Length; t["monitor"] = v.Monitor; t["lastClip"] = v.LastClipFromThem; t["screenW"] = v.Screen.W; t["screenH"] = v.Screen.H; t["viewerDirect"] = v.Direct;
                 t["viewerSound"] = v.SoundOn; t["hostSharesSound"] = v.HostSharesSound; t["audioPackets"] = v.AudioPackets; t["hostMac"] = v.HostMac; t["pathNote"] = v.PathNote;
                 var cs = v.Player as CountingSink; if (cs != null) { t["audioSamples"] = cs.Samples; t["audioHz"] = cs.Hz; }
-                t["rec"] = v.Rec.ToString(); t["recFirstFrameAt"] = v.RecFirstFrameAt; t["recFrames"] = v.RecFrames; t["recPath"] = v.RecLastPath; t["recKind"] = v.RecLastKind; t["fromKeys"] = v.FromKeys; t["pullWaiting"] = v.PullWaiting; t["pullLast"] = v.PullLast; t["hostAsksFiles"] = v.HostAsksFiles; t["hostClipRemote"] = v.HostClipRemote; t["clipRemoteLast"] = v.ClipRemoteLast; t["clipboardByHelper"] = v.ClipboardByHelper; }
+                t["rec"] = v.Rec.ToString(); t["recFirstFrameAt"] = v.RecFirstFrameAt; t["recFrames"] = v.RecFrames; t["recPath"] = v.RecLastPath; t["recKind"] = v.RecLastKind; t["fromKeys"] = v.FromKeys; t["pullWaiting"] = v.PullWaiting; t["pullLast"] = v.PullLast; t["hostAsksFiles"] = v.HostAsksFiles; t["hostClipRemote"] = v.HostClipRemote; t["clipRemoteLast"] = v.ClipRemoteLast; t["clipboardByHelper"] = v.ClipboardByHelper;
+                t["hostPhone"] = v.HostPhone; t["viewerDirectOffered"] = v.DirectOffered; t["hostName"] = v.HostName; }   // v1.15
             lock (log) t["log"] = log.ToArray();
             return t;
         }
@@ -1000,6 +1007,7 @@ namespace HallowAssist
                 case "test-host-file": if (host == null) return "error no session"; return host.SendFile(arg) ?? "ok";
                 case "test-file-answer": { Action<bool> f; lock (pendingFiles) f = pendingFiles.Count > 0 ? pendingFiles.Dequeue() : null; if (f == null) return "error nothing to answer"; f(a.Length > 0 && a[0] == "accept"); return "ok"; }
                 case "test-connect": if (a.Length < 3) return "error test-connect <code> <password> <name>"; Connect(a[0], a[1], string.Join(" ", a.Skip(2))); return "ok";
+                case "test-view-point": { var said = Viewer.Point(int.Parse(a[0]), int.Parse(a[1])); return said != null ? "ok " + Family.Json(new Dictionary<string, object> { { "text", said } }) : "error not pointed"; }   // v1.15: their phone
                 case "test-view-move": Viewer.Move(int.Parse(a[0]), int.Parse(a[1])); return "ok";
                 case "test-view-click": Viewer.Button(0, true, int.Parse(a[0]), int.Parse(a[1])); Viewer.Button(0, false, int.Parse(a[0]), int.Parse(a[1])); return "ok";
                 case "test-view-key": Viewer.Key(int.Parse(a[0]), true); Viewer.Key(int.Parse(a[0]), false); return "ok";
