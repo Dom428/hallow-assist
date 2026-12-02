@@ -125,7 +125,7 @@ namespace HallowAssist
             var close = Ui.Ghost("Close", () => Close()); close.IsCancel = true;
             var clr = Ui.Btn("Clear history", () =>
             {
-                if (MessageBox.Show(this, "Clear the connection history on this PC?", "Hallow Assist", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                if (!Ask.Confirm(this, "Clear the connection history on this PC?", null, "Clear history", "Cancel", true)) return;
                 clear(); Fill(new List<HistoryEntry>());
             });
             var row = Ui.Row(clr, close); row.HorizontalAlignment = HorizontalAlignment.Right; sp.Children.Add(row);

@@ -19,14 +19,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Assist")]
 [assembly: AssemblyProduct("Hallow Assist")]
 [assembly: AssemblyDescription("Remote help for friends and family")]
-[assembly: AssemblyVersion("1.15.0.0")]
-[assembly: AssemblyFileVersion("1.15.0.0")]
+[assembly: AssemblyVersion("1.15.1.0")]
+[assembly: AssemblyFileVersion("1.15.1.0")]
 
 namespace HallowAssist
 {
     public static class Program
     {
-        public const string Version = "1.15";
+        public const string Version = "1.15.1";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -161,6 +161,28 @@ namespace HallowAssist
             var ud = new UnattendedDialog(); ud.SnapFill("Use at least 12 characters."); Snap.Save(ud, Path.Combine(dir, "unattended.png"), 480, 0);
             var chat = new ChatWindow("Dom"); chat.Add("Them", "Can you see the printer settings?", false); chat.Add("You", "Yes - click Devices on the left.", true); Snap.Save(chat, Path.Combine(dir, "chat.png"), 380, 420);
             Snap.Save(CrashNotice.Make(Path.Combine(dir, "example.txt")), Path.Combine(dir, "crash.png"), 440, 0);
+            // v1.15.1: Hallow's own dialog (no more Windows MessageBox) over the window it belongs to - normal and narrow
+            foreach (var wide in new[] { true, false })
+            {
+                var tag = wide ? "" : "-narrow"; double mw = wide ? 860 : 480, mh = wide ? 640 : 560;
+                SnapDialog(main, new Ask("Remove Mum's laptop from Your PCs?", null, "Remove", "Cancel", true), Path.Combine(dir, "dialog-forget-pc" + tag + ".png"), mw, mh);
+                SnapDialog(main, new Ask("Close Hallow Assist?", "Closing Hallow Assist ends the session.", "End the session and close", "Keep it open", true), Path.Combine(dir, "dialog-close" + tag + ".png"), mw, mh);
+                SnapDialog(main, new Ask("Remember the password for Living room PC on this PC?", "It's kept as a key made from it, encrypted for your Windows account - but anyone who can sign in as you here could then connect to Living room PC.", "Remember password", "Not now", false), Path.Combine(dir, "dialog-remember" + tag + ".png"), mw, mh);
+                SnapDialog(main, new Ask("Install Hallow Assist v1.16 now?", "It downloads the new version, checks the file and puts the new version in place. Your settings stay.", "Install update", "Not now", false), Path.Combine(dir, "dialog-update" + tag + ".png"), mw, mh);
+                SnapDialog(main, new Ask("Unattended access", "Set the relay address first.", "Close", null, false), Path.Combine(dir, "dialog-relay-first" + tag + ".png"), mw, mh);
+                SnapDialog(vw, new Ask("Restart their PC now?", "Windows restarts in 10 seconds (unsaved work there is lost). Hallow Assist connects again by itself when it's back - if Windows asks someone to sign in first, it connects after that.", "Restart their PC", "Cancel", true), Path.Combine(dir, "dialog-restart" + tag + ".png"), wide ? 1180 : 640, wide ? 760 : 480);
+                SnapDialog(new HistoryWindow(hist, () => { }), new Ask("Clear the connection history on this PC?", null, "Clear history", "Cancel", true), Path.Combine(dir, "dialog-clear-history" + tag + ".png"), wide ? 620 : 420, 0);
+            }
+        }
+        // v1.15.1: a dialog card on its dimmed backdrop over a window's page, as it shows over that window
+        static void SnapDialog(Window under, Ask a, string path, double width, double height)
+        {
+            var page = under.Content as UIElement; under.Content = null;
+            a.MarkSafe(); var card = a.Card; ((System.Windows.Controls.Grid)a.Content).Children.Remove(card); a.Close();
+            var g = new System.Windows.Controls.Grid(); g.Children.Add(page); g.Children.Add(new System.Windows.Controls.Border { Background = Ask.DimBrush() }); g.Children.Add(card);
+            var w = new Window { Content = g, Background = under.Background, Foreground = under.Foreground, FontFamily = under.FontFamily, FontSize = under.FontSize };
+            Snap.Save(w, path, width, height);
+            g.Children.Clear(); w.Content = null; under.Content = page;
         }
     }
 
@@ -231,8 +253,7 @@ namespace HallowAssist
             bool busy = (host != null && host.State != HostState.Ended && !host.Unattended) || (Viewer != null && Viewer.State != ViewerState.Ended);
             if (busy)
             {
-                var r = MessageBox.Show(main, "Closing Hallow Assist ends the session. Close it?", "Hallow Assist", MessageBoxButton.YesNo);
-                if (r != MessageBoxResult.Yes) return;
+                if (!Ask.Confirm(main, "Close Hallow Assist?", "Closing Hallow Assist ends the session.", "End the session and close", "Keep it open", true)) return;
                 Quit(); return;
             }
             if (S.Unattended) { main.Hide(); Notify("Hallow Assist", "Still running for unattended access. Right-click the icon to quit."); return; }
@@ -444,7 +465,7 @@ namespace HallowAssist
         {
             if (on)
             {
-                if (AssistSettings.WsUri(S.RelayUrl) == null) { MessageBox.Show(main, "Set the relay address first.", "Hallow Assist"); main.Build(); return; }
+                if (AssistSettings.WsUri(S.RelayUrl) == null) { Ask.Tell(main, "Unattended access", "Set the relay address first."); main.Build(); return; }
                 var d = new UnattendedDialog { Owner = main };
                 if (d.ShowDialog() != true) { main.Build(); return; }
                 EnableUnattended(d.Password);
@@ -874,8 +895,8 @@ namespace HallowAssist
         public void InstallUpdate()
         {
             if (pending == null) return;
-            if (SessionActive()) { MessageBox.Show(main, "Finish the session first - updating restarts Hallow Assist.", "Hallow Assist"); return; }
-            if (MessageBox.Show(main, "Install Hallow Assist v" + Updater.Ver(pending.Version) + " now?\n\nIt downloads the new version, checks the file and puts the new version in place. Your settings stay.", "Update Hallow Assist", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (SessionActive()) { Ask.Tell(main, "Update Hallow Assist", "Finish the session first - updating restarts Hallow Assist."); return; }
+            if (!Ask.Confirm(main, "Install Hallow Assist v" + Updater.Ver(pending.Version) + " now?", "It downloads the new version, checks the file and puts the new version in place. Your settings stay.", "Install update", "Not now", false)) return;
             var r = pending; main.UpdateBtn.IsEnabled = false; main.UpdateBtn.Content = "Updating...";
             new Thread(() => { var err = Updater.Install(r); ui.BeginInvoke(new Action(() => { if (err != null) { main.Say(err, Ui.Amber); main.UpdateBtn.IsEnabled = true; main.UpdateBtn.Content = "Update to v" + Updater.Ver(r.Version); } else main.Say("Installing the update..."); })); }) { IsBackground = true }.Start();
         }

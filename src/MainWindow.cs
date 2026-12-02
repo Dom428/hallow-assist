@@ -180,8 +180,8 @@ namespace HallowAssist
                     {
                         var rem = Ui.Btn("Remember the password for " + known.Name, () =>
                         {
-                            if (MessageBox.Show(this, "Remember the password for " + known.Name + " on this PC?\n\nIt's kept as a key made from it, encrypted for your Windows account - but anyone who can sign in as you here could then connect to " + known.Name + ".",
-                                "Hallow Assist", MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                            if (!Ask.Confirm(this, "Remember the password for " + known.Name + " on this PC?", "It's kept as a key made from it, encrypted for your Windows account - but anyone who can sign in as you here could then connect to " + known.Name + ".",
+                                "Remember password", "Not now", false)) return;
                             c.SavePc(known.Name, known.Code, v.PasswordKey); Say("Password remembered for " + known.Name + ".");
                         });
                         rem.HorizontalAlignment = HorizontalAlignment.Left; rem.Margin = new Thickness(0, 10, 0, 0);
@@ -251,7 +251,7 @@ namespace HallowAssist
                 var miPw = new MenuItem { Header = "Password..." };
                 miPw.Click += (s, e) => { var d = new PcPasswordDialog(p) { Owner = this }; if (d.ShowDialog() == true) { c.SetPcPassword(p.Code, d.Mode, d.Item); Say(d.Mode == "keys" ? p.Name + " gets its password from Hallow Keys (item \u201c" + d.Item + "\u201d)." : "Saved."); } };
                 var miForget = new MenuItem { Header = "Forget" };
-                miForget.Click += (s, e) => { if (MessageBox.Show(this, "Remove " + p.Name + " from Your PCs?" + (p.Key != null ? " Its remembered password goes too." : ""), "Hallow Assist", MessageBoxButton.YesNo, MessageBoxImage.Question) == MessageBoxResult.Yes) c.ForgetPc(p.Code); };
+                miForget.Click += (s, e) => { if (Ask.Confirm(this, "Remove " + p.Name + " from Your PCs?", p.Key != null ? "Its remembered password goes too." : null, "Remove", "Cancel", true)) c.ForgetPc(p.Code); };
                 menu.Items.Add(miPw); menu.Items.Add(miForget);
                 more.ContextMenu = menu; more.Click += (s, e) => { menu.PlacementTarget = more; menu.Placement = System.Windows.Controls.Primitives.PlacementMode.Bottom; menu.IsOpen = true; };
                 DockPanel.SetDock(more, Dock.Right); row.Children.Add(more);
@@ -306,7 +306,7 @@ namespace HallowAssist
         {
             var d = new SavePcDialog(null, true) { Owner = this };
             if (d.ShowDialog() != true) return;
-            if (c.S.FindPc(d.Code) != null && MessageBox.Show(this, "That code is already in Your PCs. Replace it?", "Hallow Assist", MessageBoxButton.YesNo) != MessageBoxResult.Yes) return;
+            if (c.S.FindPc(d.Code) != null && !Ask.Confirm(this, "Replace it?", "That code is already in Your PCs.", "Replace", "Cancel", true)) return;
             c.SavePc(d.PcName, d.Code, d.Remember && !string.IsNullOrEmpty(d.Password) ? Kdf.PasswordKey(d.Password, d.Code) : null);
             Say("Added to Your PCs.");
         }

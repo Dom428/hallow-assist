@@ -24,6 +24,11 @@ HELPING SOMEONE
   files, files both ways (they're asked first), picture quality, recording on your PC.
 - Ctrl+Alt+Del and admin (UAC) prompts can't be used remotely: they click those themselves.
 
+NEW IN 1.15.1
+- Questions and messages on this PC (closing during a session, removing one of Your PCs, restarting their PC, updates ...)
+  show as Hallow's own card over the window, light or dark, with clear buttons ("Restart their PC" / "Cancel"), the
+  ones that end or delete something in red, the safe choice focused.
+
 NEW IN 1.15
 - Helping with someone's phone: in Hallow Assist for Android 1.3 they tap Get help and read you a
   code and password - type them under Help someone. Their phone asks them first (your name and the

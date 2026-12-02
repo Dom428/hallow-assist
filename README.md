@@ -63,6 +63,12 @@ end-to-end encrypted.
 
 ## What's new
 
+- **1.15.1** - Questions and messages on this PC (closing during a session, removing or replacing one of Your PCs, remembering a
+  password, clearing the connection history, restarting their PC, updates) show as **Hallow's own card over the window**, in
+  light or dark, instead of a plain Windows Yes / No box. Clear buttons ("Restart their PC" / "Cancel", "Remove", "Install update" /
+  "Not now"), the ones that end or delete something in red, the safe choice focused - Esc cancels, Enter presses the focused
+  button. Same choices and results as before.
+
 - **1.15** - **Helping with someone's phone**: Hallow Assist for Android 1.3's **Get help** shares the phone's screen with you,
   view-only. The phone is the host of an ordinary Hallow Assist session through your relay (**no relay update needed** - same
   code, password, key agreement and encryption), so you just type its code and password under **Help someone**. Before anything

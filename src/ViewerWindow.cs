@@ -161,9 +161,8 @@ namespace HallowAssist
         void ConfirmRestart()
         {
             if (!v.CanRestart) return;
-            var r = MessageBox.Show(this, "Restart this PC now?\n\nWindows restarts in 10 seconds (unsaved work there is lost). Hallow Assist connects again by itself when it's back - " +
-                "if Windows asks someone to sign in first, it connects after that.", "Hallow Assist - restart their PC", MessageBoxButton.YesNo, MessageBoxImage.Warning);
-            if (r == MessageBoxResult.Yes) v.RequestRestart();
+            if (Ask.Confirm(this, "Restart their PC now?", "Windows restarts in 10 seconds (unsaved work there is lost). Hallow Assist connects again by itself when it's back - " +
+                "if Windows asks someone to sign in first, it connects after that.", "Restart their PC", "Cancel", true)) v.RequestRestart();
         }
         Button Bb(string label, Action a) { var b = Ui.Ghost(label, a); b.Margin = new Thickness(0, 2, 4, 2); return b; }
         bool Ok() { return controlOn && v.CanControl; }
