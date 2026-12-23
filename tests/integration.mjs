@@ -879,6 +879,125 @@ await step('Your PCs for the phone (v1.10): status.json "pcs" has the name and o
   await fresh('Phone Test PC', 'offline', 'offline once unattended access is off');
 });
 
+// ---- v1.16
+// a browser-style helper (proto.js) for the steps below: the consent it got, its JSON messages, the decoded sound
+async function protoHelper(code, password, name) {
+  const link = new P.ViewerLink({ url: `ws://127.0.0.1:${port}/ws`, code, password, name, client: 'browser', WebSocketImpl: globalThis.WebSocket });
+  const h = { link, msgs: [], audio: [], ended: null, ready: false };
+  link.onReady = () => h.ready = true; link.onEnd = r => h.ended = r;
+  link.onMessage = b => {
+    if (b[0] === P.M.FRAME) { const f = P.parseFrame(b); link.send(P.jsonMsg({ t: 'ack', seq: f.seq })); }
+    else if (b[0] === P.M.AUDIO) { const a = P.parseAudio(b); h.audio.push(P.adpcmDecode(a.data, a.count, a.pred, a.idx)); }
+    else if (b[0] === P.M.JSON) h.msgs.push(P.parseJson(b));
+  };
+  await link.start();
+  return h;
+}
+const consentOf = h => h.msgs.find(m => m.t === 'consent');
+
+await step('unattended at a glance (v1.16): status.json says what it does (off / waiting / paused) and when it was last used and from what kind of device - never who; the consent tells the helper "unattendedOn"; the Settings lines name who connected unattended', async () => {
+  let s = status('host'); assert.equal(s.unattendedState, 'off'); assert.ok('unattendedLast' in s && 'unattendedLastKind' in s);
+  let info = okJson(cmd('host', 'test-unattended-info')); assert.equal(info.state, 'off'); assert.equal(info.headline, 'Unattended access is off');
+  // an attended session while unattended access is off: the helper is told it's off
+  sess = await newHostSession();
+  let h = await protoHelper(sess.code, sess.password, 'Helper One');
+  await until(() => h.ready && T('host').consentPending, 10000, 'consent question'); cmd('host', 'test-consent allow');
+  await until(() => consentOf(h), 10000, 'consent');
+  assert.equal(consentOf(h).unattended, false); assert.equal(consentOf(h).unattendedOn, false);
+  await h.link.end('done'); await until(() => T('host').host === 'Ended', 5000, 'ended');
+  // turn it on: waiting, then an unattended session from a browser-style helper
+  const r = okJson(cmd('host', 'test-unattended-on Correct-Horse-42!'));
+  await until(() => T('host').host === 'Waiting' && T('host').unattendedHost && status('host').unattendedState === 'waiting', 10000, 'unattended waiting');
+  h = await protoHelper(r.code, 'Correct-Horse-42!', 'Phone Of Mine');
+  await until(() => consentOf(h), 10000, 'unattended consent');
+  assert.equal(consentOf(h).unattended, true); assert.equal(consentOf(h).unattendedOn, true);
+  await until(() => status('host').unattendedState === 'connected', 5000, 'connected');
+  await h.link.end('done');
+  await until(() => T('host').host === 'Waiting' && status('host').unattendedState === 'waiting', 30000, 'waiting again');
+  s = status('host'); assert.equal(s.unattendedLastKind, 'browser'); assert.match(s.unattendedLast, /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d$/);
+  const pub = JSON.parse(fs.readFileSync(path.join(dirs.host, 'status.json'), 'utf8')); delete pub.test; const raw = JSON.stringify(pub);   // what Hub / Remote read (test mode adds its own "test" part)
+  assert.ok(!raw.includes('Phone Of Mine') && !raw.includes(r.code) && !raw.includes('Correct-Horse'), 'status.json never names who, the code or the password');
+  info = okJson(cmd('host', 'test-unattended-info'));
+  // who: newest first (earlier steps' unattended helpers follow)
+  assert.equal(info.state, 'waiting'); assert.match(info.who, /^Connected unattended before: Phone Of Mine \(browser\)(, |\.$)/);
+  assert.match(info.last, /^Last unattended connection: today \d\d:\d\d - Phone Of Mine \(browser\), (under a minute|\d+ min)\.$/);
+  // Get help by code while unattended is on: paused, and that helper is told unattended access is on
+  sess = await newHostSession();
+  await until(() => status('host').unattendedState === 'paused', 5000, 'paused while you get help');
+  h = await protoHelper(sess.code, sess.password, 'Helper Two');
+  await until(() => h.ready && T('host').consentPending, 10000, 'consent question'); cmd('host', 'test-consent allow');
+  await until(() => consentOf(h), 10000, 'consent');
+  assert.equal(consentOf(h).unattended, false); assert.equal(consentOf(h).unattendedOn, true);
+  await h.link.end('done'); await until(() => T('host').host === 'Waiting' && T('host').unattendedHost, 20000, 'unattended back after Get help');
+  assert.equal(cmd('host', 'test-unattended-off'), 'ok');
+  await until(() => status('host').unattendedState === 'off', 5000, 'off');
+});
+
+await step('sound in the browser viewer (v1.16): proto.js decodes the PC\'s IMA ADPCM exactly as the app does, and a browser-style helper hears the test tone (440 Hz) once it asks and the PC shares', async () => {
+  const vec = JSON.parse(spawnSync(path.join(ROOT, 'tests', 'AssistTests.exe'), ['--adpcm-vector'], { encoding: 'utf8', windowsHide: true }).stdout);
+  vec.packets.forEach((hex, i) => { const a = P.parseAudio(new Uint8Array(Buffer.from(hex, 'hex'))); assert.deepEqual(Array.from(P.adpcmDecode(a.data, a.count, a.pred, a.idx)), vec.pcm[i], 'packet ' + i + ' decodes as the app does'); });
+  assert.throws(() => P.parseAudio(new Uint8Array([5, 0, 1, 0, 0, 0, 0, 1])), /bad audio/); assert.throws(() => P.parseAudio(new Uint8Array([2, 0, 0])), /not audio/);
+  sess = await newHostSession();
+  const h = await protoHelper(sess.code, sess.password, 'Browser Ears');
+  await until(() => h.ready && T('host').consentPending, 10000, 'consent question'); cmd('host', 'test-consent allow');
+  await until(() => consentOf(h), 10000, 'consent'); assert.equal(consentOf(h).soundAvailable, true);
+  await h.link.send(P.jsonMsg({ t: 'sound-want', on: true })); await sleep(800); assert.equal(h.audio.length, 0, 'nothing before the PC shares it');
+  cmd('host', 'test-host-sound on');
+  await until(() => h.audio.reduce((n, a) => n + a.length, 0) >= 16000, 8000, 'a second of sound');
+  const all = []; for (const a of h.audio) all.push(...a); let cross = 0; for (let i = 1; i < all.length; i++) if ((all[i] >= 0) !== (all[i - 1] >= 0)) cross++;
+  const hz = cross / 2 / (all.length / 16000); assert.ok(Math.abs(hz - 440) < 25, 'the browser hears 440 Hz: ' + hz.toFixed(1));
+  await h.link.send(P.jsonMsg({ t: 'sound-want', on: false })); await until(() => T('host').soundFlowing === false, 5000, 'stops when the browser turns it off');
+  cmd('host', 'test-host-sound off'); await h.link.end('done'); await until(() => T('host').host === 'Ended', 5000, 'ended');
+});
+
+await step('browser viewer in headless Edge (v1.16): Sound plays the PC\'s sound (440 Hz test tone) and Record records only after the PC shows Recording - a WebM to save; the PC\'s Stop recording stops it', async () => {
+  if (!fs.existsSync(EDGE)) throw new Error('Edge not found');
+  sess = await newHostSession();
+  const prof = path.join(WORK, 'edge-profile-116'); fs.rmSync(prof, { recursive: true, force: true });
+  const dport = 9800 + Math.floor(Math.random() * 150);
+  const edge = spawn(EDGE, ['--headless=new', `--remote-debugging-port=${dport}`, `--user-data-dir=${prof}`, '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--disable-sync', '--mute-audio', '--autoplay-policy=no-user-gesture-required', 'about:blank'], { stdio: 'ignore', windowsHide: true });
+  try {
+    const c = await cdp(dport);
+    await c.send('Emulation.setDeviceMetricsOverride', { width: 1280, height: 760, deviceScaleFactor: 1, mobile: false });
+    await c.send('Page.enable');
+    await c.send('Page.navigate', { url: `${RELAY}/?code=${sess.code}` });
+    await until(() => c.evaluate('!!window.__assist && document.readyState === "complete"'), 10000, 'page');
+    await c.evaluate(`document.getElementById("password").value=${JSON.stringify(sess.password)}; document.getElementById("name").value="Edge Ears"; document.getElementById("go").click(); true`);
+    await until(() => T('host').consentPending, 15000, 'consent'); cmd('host', 'test-consent allow');
+    await until(() => c.evaluate('window.__assist.frames > 0'), 15000, 'frames drawn in Edge');
+    assert.equal(await c.evaluate('document.getElementById("bSound").classList.contains("hidden")'), false, 'Sound shows for a PC that can share it');
+    assert.equal(await c.evaluate('document.getElementById("bRec").classList.contains("hidden")'), false, 'Record shows for a PC that shows the notice');
+    await c.evaluate('document.getElementById("bSound").click(); true');
+    await until(() => T('host').log.some(l => l.includes('Edge Ears would like to hear')), 5000, 'the PC is asked');
+    assert.equal(await c.evaluate('document.getElementById("bSound").textContent'), 'Sound - waiting for them');
+    cmd('host', 'test-host-sound on');
+    await until(() => c.evaluate('window.__assist.audioSamples >= 16000'), 8000, 'a second of sound in Edge');
+    const a = await c.evaluate('({ s: window.__assist.audioSamples, c: window.__assist.audioCrossings, label: document.getElementById("bSound").textContent })');
+    const hz = a.c / 2 / (a.s / 16000); assert.ok(Math.abs(hz - 440) < 30, 'Edge decodes 440 Hz: ' + hz.toFixed(1)); assert.equal(a.label, 'Sound on');
+    // Record: asks first, records only after the PC's rec-ok (the red bar says Recording)
+    await c.evaluate('document.getElementById("bRec").click(); true');
+    await until(() => T('host').recNotice === true && /Recording/.test(T('host').barText), 5000, 'the PC shows Recording');
+    await until(() => c.evaluate('window.__assist.rec === "recording"'), 5000, 'recording in Edge');
+    const shot = await c.send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(path.join(WORK, 'edge-recording.png'), Buffer.from(shot.result.data, 'base64'));
+    await sleep(3500);
+    await c.evaluate('document.getElementById("bRec").click(); true');
+    await until(() => c.evaluate('window.__assist.rec === "off" && window.__assist.recSaved > 1000'), 10000, 'the recording to save');
+    await until(() => !/Recording/.test(T('host').barText), 5000, 'the notice goes away on the PC');
+    const saved = await c.evaluate('[...document.querySelectorAll("#fileList a")].map(a => a.download + " " + a.textContent)');
+    assert.ok(saved.some(s => /^Hallow Assist recording \d{4}-\d\d-\d\d \d\d-\d\d\.webm Save the session recording/.test(s)), JSON.stringify(saved));
+    // the PC's Stop recording stops it in the browser too
+    await c.evaluate('document.getElementById("bRec").click(); true');
+    await until(() => c.evaluate('window.__assist.rec === "recording"'), 5000, 'recording again');
+    cmd('host', 'test-host-rec-stop');
+    await until(() => c.evaluate('window.__assist.rec === "off" && window.__assist.banner === "They stopped the recording."'), 5000, 'stopped by the PC');
+    cmd('host', 'test-host-sound off');
+    cmd('host', 'disconnect');
+    await until(() => c.evaluate('window.__assist.state === "ended"'), 5000, 'page told');
+    assert.equal(await c.evaluate('document.getElementById("recSaved").classList.contains("hidden")'), false, 'the last recording can still be saved after the session');
+    c.close();
+  } finally { edge.kill(); await sleep(500); try { spawnSync('taskkill', ['/F', '/T', '/PID', String(edge.pid)], { windowsHide: true }); } catch { } }
+});
+
 await step('closing the app (host) ends a connected session; the helper is told', async () => {
   sess = await newHostSession();
   await connectViewer(sess.code, sess.password); await until(() => T('host').consentPending, 10000, 'consent');

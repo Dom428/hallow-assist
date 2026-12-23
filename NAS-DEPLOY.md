@@ -112,3 +112,6 @@ PC, never on the NAS): the phone refuses anything else, and checks the APK's siz
 
 Copy the new `server` folder over the old one (your `.env` stays) and run `docker compose up -d --build`, or run the
 deploy script again.
+
+Relay 1.4 (with Hallow Assist 1.16) only changes the browser viewer page (`public/`: Sound and Record); the relay code, its
+settings and its rules are the same, so updating is optional - without it the browser simply has no Sound / Record buttons.

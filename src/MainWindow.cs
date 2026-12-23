@@ -124,7 +124,8 @@ namespace HallowAssist
                 b.IsEnabled = AssistSettings.WsUri(c.S.RelayUrl) != null;
                 getHelp.Children.Add(b);
                 if (h != null && h.State == HostState.Ended && !h.Unattended && h.EndReason != null) getHelp.Children.Add(Ui.T(h.EndReason, 12, false, Ui.Amber, 0));
-                if (h != null && h.Unattended && h.State != HostState.Ended) getHelp.Children.Add(Ui.Muted("Unattended access is on: this PC is waiting for you (see Settings).", 12, 0));
+                // v1.16: whether your phone (or another PC) can reach this one by itself - with Turn on... when it can't
+                getHelp.Children.Add(UnattendedInfo.Line(c.UnattendedState(), c.UnattendedLock, () => c.SetUnattended(true)));
                 return;
             }
             if (h.State == HostState.Starting) { getHelp.Children.Add(Ui.Muted("Connecting to the relay...", 13, 10)); var cb = Ui.Btn("Cancel", () => c.StopHost("Cancelled.")); cb.HorizontalAlignment = HorizontalAlignment.Left; getHelp.Children.Add(cb); return; }
@@ -345,6 +346,9 @@ namespace HallowAssist
             // unattended access - off by default
             sp.Children.Add(Ui.Section("Unattended access"));
             var ub = new StackPanel();
+            // v1.16: the status block - on / off, what it's doing, who connected unattended, the last time; Turn on... when off
+            unattendedBlock = new ContentControl { Content = UnattendedBlock(), Focusable = false };
+            ub.Children.Add(unattendedBlock);
             ub.Children.Add(Ui.Switch("Unattended access to this PC - only for your own PCs (needs its own strong password and Start with Windows)", c.S.Unattended, v => c.SetUnattended(v)));
             unattendedInfo = Ui.Muted(UnattendedText(), 11.5, 0); unattendedInfo.Margin = new Thickness(52, 0, 0, 4);
             ub.Children.Add(unattendedInfo);
@@ -381,9 +385,9 @@ namespace HallowAssist
         static void OpenFolder(string dir) { try { System.IO.Directory.CreateDirectory(dir); System.Diagnostics.Process.Start("explorer.exe", "\"" + dir + "\""); } catch { } }
         string UnattendedText()
         {
-            if (!c.S.Unattended) return "Off. Nobody can connect to this PC unless you click Get help and then Allow.";
-            var st = c.Host != null && c.Host.Unattended ? (c.Host.State == HostState.Connected ? "someone is connected now" : c.Host.State == HostState.Ended ? "not connected to the relay right now" : "waiting for you") : "starting";
-            return "On (" + st + "). This PC's code: " + Ui.FormatCode(c.S.UnattendedCode) + " - use it with your unattended password. Starts with Windows.";
+            // v1.16: the status block above says what it's doing; this line says what the switch does
+            if (!c.S.Unattended) return "Turning it on asks for a strong password for this PC; Hallow Assist then starts with Windows.";
+            return "Starts with Windows. Turning it off forgets this PC's code and unattended password.";
         }
         void SaveRelay()
         {
@@ -395,6 +399,8 @@ namespace HallowAssist
             c.CheckRelay(r => Dispatcher.BeginInvoke(new Action(() => { relayStatus.Text = r; })));
         }
         public void Say(string text, Brush color = null) { if (state != null) { state.Text = text; state.Foreground = color ?? Ui.R("Muted"); } }
-        public void RefreshAll() { RefreshGetHelp(); RefreshHelpSomeone(); if (unattendedInfo != null) unattendedInfo.Text = UnattendedText(); }
+        public void RefreshAll() { RefreshGetHelp(); RefreshHelpSomeone(); if (unattendedInfo != null) unattendedInfo.Text = UnattendedText(); if (unattendedBlock != null) unattendedBlock.Content = UnattendedBlock(); }
+        ContentControl unattendedBlock;   // v1.16
+        FrameworkElement UnattendedBlock() { return UnattendedInfo.Block(c.UnattendedState(), c.UnattendedLock, c.S.UnattendedCode, c.UnattendedHistory(), DateTime.Now, () => c.SetUnattended(true), () => c.ShowHistory()); }
     }
 }

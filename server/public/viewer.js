@@ -40,6 +40,7 @@ function start(code, password, name) {
 function ended(reason) {
   st.state = 'ended'; st.end = reason;
   clearInterval(pinger);
+  stopRecording(null, false); setSound(false, false); host = { sound: false, shares: false, rec: false };   // 1.16
   $('session').classList.add('hidden'); $('connect').classList.remove('hidden'); $('safetyBox').classList.add('hidden');
   $('go').disabled = false; $('password').value = '';
   say(reason || 'The session ended.', true);
@@ -54,6 +55,7 @@ let pinger = null, lastPing = 0, rtt = 0, frameTimes = [], byteTimes = [], quali
 async function onMessage(b) {
   if (b[0] === P.M.FRAME) return onFrame(b);
   if (b[0] === P.M.FILE) return onFileChunk(P.parseFileChunk(b));
+  if (b[0] === P.M.AUDIO) return onAudio(b);   // 1.16
   if (b[0] !== P.M.JSON) return;
   const m = P.parseJson(b);
   switch (m.t) {
@@ -62,7 +64,11 @@ async function onMessage(b) {
       allowed = { control: !!m.control, clipboard: !!m.clipboard };
       st.monitors = m.monitors || []; st.control = allowed.control; st.state = 'connected';
       $('who').textContent = m.host ? m.host + '’s PC' : 'Their PC';
+      host = { sound: !!m.soundAvailable, shares: !!m.sound, rec: !!m.rec && !m.phone };   // 1.16: sound and recording here too (Hallow Assist 1.4 / 1.5 PCs)
       showSession(); break;
+    case 'sound': host.shares = !!m.on; updateButtons(); break;
+    case 'rec-ok': onRecOk(); break;
+    case 'rec': if (!m.on && rec.state !== 'off') stopRecording('They stopped the recording.', false); break;
     case 'control': allowed.control = !!m.on; st.control = allowed.control; setBanner(m.on ? '' : 'They turned off control - you can still see their screen.'); updateButtons(); break;
     case 'clipboard': allowed.clipboard = !!m.on; updateButtons(); break;
     case 'clip': st.clip = String(m.text || ''); $('clipIn').value = st.clip; break;
@@ -101,7 +107,100 @@ function updateButtons() {
   $('bClip').classList.toggle('hidden', !allowed.clipboard);
   $('bKeys').disabled = !allowed.control;
   $('bDraw').disabled = st.state !== 'connected';
+  // 1.16: Sound (if their PC can share it) and Record (if their PC can show the Recording notice)
+  $('bSound').classList.toggle('hidden', !host.sound); $('bSound').classList.toggle('on', sound.on);
+  $('bSound').textContent = !sound.on ? 'Sound' : host.shares ? 'Sound on' : 'Sound - waiting for them';
+  $('bRec').classList.toggle('hidden', !host.rec || !canRecord()); $('bRec').classList.toggle('on', rec.state === 'recording');
+  $('bRec').textContent = rec.state === 'recording' ? '● Recording - stop' : rec.state === 'asking' ? 'Asking their PC...' : 'Record';
+  st.sound = sound.on; st.hostShares = host.shares; st.rec = rec.state;
 }
+
+// ---- 1.16: their PC's sound. It only flows while they share it (their red bar says Sound shared) AND Sound is on here.
+// 40 ms IMA ADPCM packets at 16 kHz, played back to back with a small cushion; a gap (lost packet, slow tab) just restarts it.
+let host = { sound: false, shares: false, rec: false };
+const sound = { on: false, ctx: null, next: 0, gain: null, dest: null };
+st.audioPackets = 0; st.audioSamples = 0; st.audioCrossings = 0; st.audioPeak = 0;
+function audioCtx() {
+  if (sound.ctx) return sound.ctx;
+  const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return null;
+  sound.ctx = new AC(); sound.gain = sound.ctx.createGain(); sound.gain.connect(sound.ctx.destination);
+  return sound.ctx;
+}
+function setSound(on, tell = true) {
+  if (on && !audioCtx()) { setBanner('This browser can’t play sound.'); on = false; }
+  sound.on = on; sound.next = 0;
+  if (on && sound.ctx.state === 'suspended') sound.ctx.resume().catch(() => {});
+  if (tell && st.state === 'connected') sendJson({ t: 'sound-want', on });
+  updateButtons();
+}
+$('bSound').onclick = () => setSound(!sound.on);
+function onAudio(b) {
+  if (!sound.on || st.state !== 'connected') return;
+  let a; try { a = P.parseAudio(b); } catch { return; }
+  const pcm = P.adpcmDecode(a.data, a.count, a.pred, a.idx);
+  st.audioPackets++; st.audioSamples += pcm.length;
+  let last = st.audioLast || 0; for (const s of pcm) { if ((s >= 0) !== (last >= 0)) st.audioCrossings++; last = s; if (Math.abs(s) > st.audioPeak) st.audioPeak = Math.abs(s); } st.audioLast = last;
+  const c = sound.ctx; if (!c) return;
+  const buf = c.createBuffer(1, pcm.length, a.rate); const ch = buf.getChannelData(0);
+  for (let i = 0; i < pcm.length; i++) ch[i] = pcm[i] / 32768;
+  const src = c.createBufferSource(); src.buffer = buf; src.connect(sound.gain); if (sound.dest) src.connect(sound.dest);
+  const now = c.currentTime;
+  if (sound.next < now + 0.02 || sound.next > now + 0.5) sound.next = now + 0.08;   // start (again) with an 80 ms cushion
+  src.start(sound.next); sound.next += buf.duration;
+}
+
+// ---- 1.16: RECORDING in the browser, the app's 1.5 rules: ask their PC first ("rec"), start only after its first "rec-ok"
+// (it shows Recording on the red bar), stop when it stops confirming for 10 s, when they stop it, on Stop and at the end.
+// The picture comes from the canvas at 10 fps, their sound (if it's on) from the same player; a WebM file to save afterwards.
+const rec = { state: 'off', recorder: null, parts: [], lastOk: 0, asked: 0, timer: null, url: null };
+st.recBytes = 0; st.recFrames = 0;
+const canRecord = () => typeof MediaRecorder !== 'undefined' && !!canvas.captureStream;
+function recMime() { for (const m of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']) if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(m)) return m; return ''; }
+function startRecording() {
+  if (rec.state !== 'off' || st.state !== 'connected' || !canRecord()) return;
+  rec.state = 'asking'; rec.asked = Date.now(); rec.parts = []; sendJson({ t: 'rec', on: true });
+  setBanner('Asking their PC to show “Recording” on its red bar...');
+  rec.timer = setInterval(recWatch, 1000); updateButtons();
+}
+function onRecOk() {
+  rec.lastOk = Date.now();
+  if (rec.state !== 'asking') return;
+  const stream = canvas.captureStream(10);
+  if (sound.on && sound.ctx) { if (!sound.dest) sound.dest = sound.ctx.createMediaStreamDestination(); for (const t of sound.dest.stream.getAudioTracks()) stream.addTrack(t); }
+  let r; try { const mime = recMime(); r = mime ? new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 2500000 }) : new MediaRecorder(stream); }
+  catch (e) { rec.state = 'off'; sendJson({ t: 'rec', on: false }); clearInterval(rec.timer); setBanner('This browser can’t record (' + (e.message || e) + ').'); updateButtons(); return; }
+  r.ondataavailable = e => { if (e.data && e.data.size) { rec.parts.push(e.data); st.recBytes += e.data.size; } };
+  r.onstop = () => saveRecording(r.mimeType || 'video/webm');
+  rec.recorder = r; rec.state = 'recording'; r.start(1000);
+  setBanner(allowed.control ? '' : 'View only - they haven’t allowed control.'); updateButtons();
+}
+function recWatch() {
+  const now = Date.now();
+  if (rec.state === 'asking' && now - rec.asked > 15000) stopRecording('Their PC didn’t show the Recording notice, so nothing was recorded.', true);
+  else if (rec.state === 'recording') { st.recFrames++; if (now - rec.lastOk > 10000) stopRecording('Their PC stopped showing “Recording”, so the recording stopped.', true); }
+}
+function stopRecording(why, tell) {
+  if (rec.state === 'off') return;
+  const was = rec.state; rec.state = 'off'; clearInterval(rec.timer);
+  if (tell && st.state === 'connected') sendJson({ t: 'rec', on: false });
+  if (was === 'recording' && rec.recorder) { try { rec.recorder.stop(); } catch { } } rec.recorder = null;
+  if (why) setBanner(why);
+  updateButtons();
+}
+function saveRecording(mime) {
+  if (!rec.parts.length) return;
+  const blob = new Blob(rec.parts, { type: mime }); rec.parts = [];
+  if (rec.url) URL.revokeObjectURL(rec.url); rec.url = URL.createObjectURL(blob);
+  const d = new Date(), p = n => String(n).padStart(2, '0');
+  const name = `Hallow Assist recording ${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}-${p(d.getMinutes())}.${mime.includes('mp4') ? 'mp4' : 'webm'}`;
+  st.recSaved = blob.size;
+  for (const where of [$('fileList'), $('recSaved')]) {
+    const a = document.createElement('a'); a.href = rec.url; a.download = name; a.textContent = 'Save the session recording (' + size(blob.size) + ')';
+    if (where.id === 'recSaved') { where.textContent = ''; where.classList.remove('hidden'); } else { const dv = document.createElement('div'); dv.appendChild(a); where.appendChild(dv); continue; }
+    where.appendChild(a);
+  }
+}
+$('bRec').onclick = () => { if (rec.state === 'off') startRecording(); else stopRecording('You stopped recording.', true); };
 const canControl = () => allowed.control && controlOn && st.state === 'connected';
 $('bControl').onclick = () => { controlOn = !controlOn; updateButtons(); };
 $('quality').onchange = () => sendJson({ t: 'quality', q: $('quality').value });

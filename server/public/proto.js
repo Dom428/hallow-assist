@@ -15,7 +15,7 @@
 export const VER = 1;
 export const ITER = 100000;
 export const T = { V_HELLO: 1, H_HELLO: 2, V_CONFIRM: 3, H_CONFIRM: 4, H_REJECT: 5, SEALED: 0x10 };
-export const M = { JSON: 1, FRAME: 2, INPUT: 3, FILE: 4 };
+export const M = { JSON: 1, FRAME: 2, INPUT: 3, FILE: 4, AUDIO: 5 };   // AUDIO: 1.16 in the browser (the app viewer since 1.4)
 export const IN = { MOVE: 1, BUTTON: 2, WHEEL: 3, KEY: 4, TEXT: 5 };
 
 const te = new TextEncoder(), td = new TextDecoder();
@@ -134,6 +134,33 @@ export function parseFrame(b) {
 }
 export function fileChunk(id, data) { const b = new Uint8Array(5 + data.length); b[0] = M.FILE; new DataView(b.buffer).setUint32(1, id); b.set(data, 5); return b; }
 export function parseFileChunk(b) { return { id: new DataView(b.buffer, b.byteOffset, b.byteLength).getUint32(1), data: b.subarray(5) }; }
+
+// v1.16 (Hallow Assist 1.16): SOUND for the browser viewer - the PC's AUDIO message, as AudioMsg / Adpcm in Audio.cs:
+// 0x05 rate(2) predictor(2, signed) index(1) count(2), then count 4-bit IMA ADPCM samples (low nibble first). Each packet
+// carries the predictor and step index it starts from, so a lost one is only a short gap.
+const STEPS = [7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 21, 23, 25, 28, 31, 34, 37, 41, 45, 50, 55, 60, 66, 73, 80, 88, 97, 107, 118, 130, 143, 157, 173, 190, 209, 230, 253, 279, 307, 337, 371, 408, 449, 494, 544, 598, 658, 724, 796, 876, 963, 1060, 1166, 1282, 1411, 1552, 1707, 1878, 2066, 2272, 2499, 2749, 3024, 3327, 3660, 4026, 4428, 4871, 5358, 5894, 6484, 7132, 7845, 8630, 9493, 10442, 11487, 12635, 13899, 15289, 16818, 18500, 20350, 22385, 24623, 27086, 29794, 32767];
+const MOVES = [-1, -1, -1, -1, 2, 4, 6, 8, -1, -1, -1, -1, 2, 4, 6, 8];
+export function parseAudio(b) {
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (b.length < 8 || b[0] !== M.AUDIO) throw new Error('not audio');
+  const a = { rate: d.getUint16(1), pred: d.getInt16(3), idx: b[5], count: d.getUint16(6) };
+  if (a.rate < 8000 || a.rate > 48000 || a.idx > 88 || a.count === 0 || a.count > 4800 || 8 + ((a.count + 1) >> 1) > b.length) throw new Error('bad audio packet');
+  a.data = b.subarray(8, 8 + ((a.count + 1) >> 1));
+  return a;
+}
+// -> Int16Array of count samples
+export function adpcmDecode(data, count, pred, idx) {
+  const o = new Int16Array(count); idx = Math.max(0, Math.min(88, idx));
+  for (let i = 0; i < count; i++) {
+    const code = (i & 1) === 0 ? data[i >> 1] & 15 : data[i >> 1] >> 4;
+    const step = STEPS[idx]; let delta = step >> 3;
+    if (code & 4) delta += step; if (code & 2) delta += step >> 1; if (code & 1) delta += step >> 2;
+    pred += (code & 8) ? -delta : delta; pred = Math.max(-32768, Math.min(32767, pred));
+    idx = Math.max(0, Math.min(88, idx + MOVES[code]));
+    o[i] = pred;
+  }
+  return o;
+}
 
 // ---- the viewer's side of a whole session over a WebSocket-like object (browser WebSocket or Node's)
 // events: onState(text), onSafety(code), onReady(), onMessage(plainBytes), onEnd(reason)

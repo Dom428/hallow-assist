@@ -18,8 +18,9 @@ end-to-end encrypted.
 - **Help someone** (you): type their code and password in Hallow Assist, or open your relay's address in **any modern
   browser** - phone, tablet, TV or another PC. You see their screen (switch between monitors), and if they allowed it you
   use their mouse and keyboard. Chat, copied text and copied files both ways (when they turn on clipboard sharing), files
-  both ways (the other side is always asked first), picture quality and connection stats. The app can also **record** the
-  session on your PC - their red bar says "Recording" the whole time.
+  both ways (the other side is always asked first), picture quality and connection stats. The app - and since 1.16 the
+  browser too - can **record** the session on your side, and play **their sound** while they share it; their red bar says
+  "Recording" / "Sound shared" the whole time.
 - In the browser on a phone or tablet: tap = click, long press = right click, one finger drag = drag, two fingers =
   scroll, pinch = zoom, an on-screen keyboard with Esc/Tab/Ctrl/Alt/Win/arrow keys. Works in landscape.
 - On Android there's also **Hallow Assist for Android** (1.14): the same protocol as the browser, plus Your PCs with remembered keys
@@ -62,6 +63,20 @@ end-to-end encrypted.
   people are connected, from which addresses, and for how long.
 
 ## What's new
+
+- **1.16** - **Unattended access you can see and check.** Settings > Unattended access starts with a status block: on or off
+  and what it's doing now (waiting for you, someone connected, paused while you get help, can't reach the relay, paused after
+  wrong passwords), this PC's code, **who has connected unattended** (names and the kind of device - phone, PC or browser -
+  from Connection history) and **the last unattended connection** (when, who, how long). When it's off, one button **Turn on
+  unattended access...** opens the same password dialog as before - nothing turns on without its own strong password and
+  Start with Windows. The Help page says whether your phone can reach this PC, with *Turn on...* when it can't. It says plainly
+  that there's no list of allowed phones: anyone with this PC's code and its unattended password can connect. `status.json`
+  adds `unattendedState`, `unattendedLast` and `unattendedLastKind` (a time and a kind, never a name), and the consent message
+  tells the helper `unattendedOn`, so Hallow Assist for Android 1.7 can explain how to turn it on. **In the browser viewer
+  (relay 1.4)**: **Sound** plays their PC's sound while they share it (the same 16 kHz packets the app plays, decoded in
+  proto.js), and **Record** records the session in the browser as a WebM to save - only after their PC shows "Recording" on
+  its red bar, stopping when it stops confirming, when they press Stop recording, or at the end. Older viewers and phones
+  work as before.
 
 - **1.15.1** - Questions and messages on this PC (closing during a session, removing or replacing one of Your PCs, remembering a
   password, clearing the connection history, restarting their PC, updates) show as **Hallow's own card over the window**, in

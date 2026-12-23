@@ -10,7 +10,7 @@ import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { upgrade } from './ws.js';
 
-export const VERSION = '1.3';
+export const VERSION = '1.4';   // 1.4: the browser viewer plays their sound and records (Hallow Assist 1.16); the relay itself is unchanged
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
 export function config(env = process.env) {

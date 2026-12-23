@@ -19,14 +19,14 @@ using WF = System.Windows.Forms;
 [assembly: AssemblyTitle("Hallow Assist")]
 [assembly: AssemblyProduct("Hallow Assist")]
 [assembly: AssemblyDescription("Remote help for friends and family")]
-[assembly: AssemblyVersion("1.15.1.0")]
-[assembly: AssemblyFileVersion("1.15.1.0")]
+[assembly: AssemblyVersion("1.16.0.0")]
+[assembly: AssemblyFileVersion("1.16.0.0")]
 
 namespace HallowAssist
 {
     public static class Program
     {
-        public const string Version = "1.15.1";
+        public const string Version = "1.16";
         [DllImport("user32.dll")] static extern bool SetProcessDpiAwarenessContext(IntPtr v);
 
         [STAThread]
@@ -102,6 +102,17 @@ namespace HallowAssist
             main.RefreshAll(); Snap.Save(main, Path.Combine(dir, "main-connected.png"), 860, 0);
             c.SnapHost = null; c.S.Unattended = true; c.S.UnattendedCode = "715390246"; c.S.RelayUrl = "https://assist.example.com";
             main.Build(); Snap.Save(main, Path.Combine(dir, "main-unattended.png"), 860, 0);
+            // v1.16: the unattended status block - who connected unattended and when (made-up history), and the states
+            { var n0 = DateTime.Now;
+              c.SnapHistory = new List<HistoryEntry> {
+                new HistoryEntry { Start = n0.AddMinutes(-95).ToString("o"), End = n0.AddMinutes(-70).ToString("o"), Helper = "Dom", Client = HelperKind.Phone, Unattended = true, ControlAllowed = true, InputUsed = true },
+                new HistoryEntry { Start = n0.AddDays(-1).ToString("o"), End = n0.AddDays(-1).AddMinutes(4).ToString("o"), Helper = "Sam", Client = HelperKind.App, ControlAllowed = true },
+                new HistoryEntry { Start = n0.AddDays(-2).ToString("o"), End = n0.AddDays(-2).AddMinutes(12).ToString("o"), Helper = "Dom", Client = HelperKind.App, Unattended = true, ControlAllowed = true },
+                new HistoryEntry { Start = n0.AddDays(-6).ToString("o"), End = n0.AddDays(-6).AddMinutes(2).ToString("o"), Helper = "Dom", Client = HelperKind.Browser, Unattended = true } };
+              c.SnapUnattendedState = UnattendedInfo.Waiting; main.Build(); Snap.Save(main, Path.Combine(dir, "main-unattended-status.png"), 860, 0);
+              main.ShowSettings(true); Snap.Save(main, Path.Combine(dir, "main-settings-unattended-status.png"), 860, 0); Snap.Save(main, Path.Combine(dir, "main-settings-unattended-status-narrow.png"), 560, 0);
+              c.SnapUnattendedState = UnattendedInfo.Offline; main.RefreshAll(); Snap.Save(main, Path.Combine(dir, "main-settings-unattended-offline.png"), 860, 0);
+              main.ShowSettings(false); c.SnapUnattendedState = null; c.SnapHistory = null; main.Build(); }
             main.ShowSettings(true); Snap.Save(main, Path.Combine(dir, "main-settings-unattended.png"), 860, 0);   // v1.13: the Settings page
             main.Say("Saved. Checking https://assist.example.com/healthz ..."); Snap.Save(main, Path.Combine(dir, "main-settings-status.png"), 860, 0); main.Say(""); main.ShowSettings(false);
             Snap.Save(new ConsentWindow("Dom", "4827", HelperKind.App), Path.Combine(dir, "consent.png"), 470, 0);
@@ -202,7 +213,7 @@ namespace HallowAssist
         Action<bool> pendingFileAsk; FileAskWindow fileAsk;   // v1.6
         readonly List<string> log = new List<string>();
         // v1.2
-        DrawOverlay overlay; public int DrawStrokes;
+        DrawOverlay overlay; public int DrawStrokes, DrawClears;   // v1.16: DrawClears (tests)
         HistoryEntry histEntry; HostSession histHost; long histInputStart; int histFiles;
         public Dictionary<string, string> PcStatus = new Dictionary<string, string>(); bool statusBusy;
         // v1.10: when each PC's dot was last checked (for status.json), the last look, and the PC "connect <name>" selected
@@ -210,6 +221,23 @@ namespace HallowAssist
         class RestartWait { public string Code, Name; public byte[] Key; public DateTime Since; public bool SawOffline; }
         RestartWait restartWait;
         bool recNoticeBlocked;   // v1.5 tests: the red bar "can't" show Recording (the notice isn't confirmed)
+        // v1.16: unattended access at a glance - what it's doing now, and the history it's described from (newest first,
+        // the session that's running now first; --snap gives made-up entries instead)
+        public List<HistoryEntry> SnapHistory; public string SnapUnattendedState;
+        public string UnattendedState()
+        {
+            if (SnapUnattendedState != null) return SnapUnattendedState;
+            var h = Host;
+            return UnattendedInfo.State(S.Unattended, AssistSettings.WsUri(S.RelayUrl) != null, h == null ? null : h.State.ToString(), h != null && h.Unattended, unattendedStopped, UnattendedLockLeft());
+        }
+        public TimeSpan UnattendedLock { get { return UnattendedLockLeft(); } }
+        public List<HistoryEntry> UnattendedHistory()
+        {
+            if (SnapHistory != null) return SnapHistory;
+            var all = snap ? new List<HistoryEntry>() : History.Load();
+            var e = histEntry; if (e != null) all.Insert(0, e);
+            return all;
+        }
 
         public Controller(bool tray, bool snapMode = false)
         {
@@ -294,6 +322,7 @@ namespace HallowAssist
             o.FileClip = o.Clip as IFileClip; o.DownloadDir = S.ReceiveDir();   // v1.5
             o.AskOwnFiles = S.AskOwnFiles;   // v1.7
             o.ClipRemote = !S.ClipRemoteOff;   // v1.9
+            o.UnattendedOn = S.Unattended;   // v1.16
             var h = new HostSession(o);
             host = h;
             h.Detail += t => ui.BeginInvoke(new Action(() => Log(t)));
@@ -344,7 +373,7 @@ namespace HallowAssist
                 if (overlay == null) overlay = new DrawOverlay();
                 overlay.Add(m, id, pts);
             }));
-            h.DrawClear += () => ui.BeginInvoke(new Action(() => { if (overlay != null) overlay.Clear(); }));
+            h.DrawClear += () => ui.BeginInvoke(new Action(() => { if (h == host) DrawClears++; if (overlay != null) overlay.Clear(); }));
             h.RestartRequested += who => ui.BeginInvoke(new Action(() => RestartPc(h, who)));
             h.Files.Received += p => ui.BeginInvoke(new Action(() => { if (h == histHost) histFiles++; }));
             h.WrongPassword += () => ui.BeginInvoke(new Action(() => { if (h.Unattended && h.WrongPasswords >= 5) { S.UnattendedLockedUntil = DateTime.Now.AddMinutes(15).ToString("o"); S.Save(); } }));
@@ -931,6 +960,9 @@ namespace HallowAssist
                 { "unattended", S.Unattended }, { "relaySet", AssistSettings.WsUri(S.RelayUrl) != null },
                 { "lastCrash", Crash.LastTime() == null ? null : Family.Time(Crash.LastTime().Value) },
                 { "pcs", PcShare.List(S.Pcs, PcStatus, PcChecked) } };   // v1.10: Your PCs - name and online state only
+            // v1.16: what unattended access is doing, and when (and from what kind of device) it was last used - never who
+            var uh = UnattendedHistory();
+            d["unattendedState"] = UnattendedState(); d["unattendedLast"] = UnattendedInfo.LastTime(uh); d["unattendedLastKind"] = UnattendedInfo.LastKind(uh);
             if (AssistSettings.TestDir != null) d["test"] = TestState();
             Family.WriteStatus(Family.Json(d));
         }
@@ -938,7 +970,7 @@ namespace HallowAssist
         {
             var t = new Dictionary<string, object>();
             var h = host;
-            if (h != null) { t["host"] = h.State.ToString(); t["helper"] = h.HelperName; t["helperClient"] = h.HelperClient; t["control"] = h.Control; t["clipboard"] = h.Clipboard; t["safety"] = h.Safety; t["framesSent"] = h.FramesSent; t["wrong"] = h.WrongPasswords; t["endReason"] = h.EndReason; t["unattendedHost"] = h.Unattended; t["inputEvents"] = h.InputEvents; t["screen"] = h.ScreenKind; t["direct"] = h.Direct; t["drawStrokes"] = DrawStrokes; t["soundShared"] = h.SoundShared; t["soundFlowing"] = h.SoundFlowing; t["audioSent"] = h.AudioPackets;
+            if (h != null) { t["host"] = h.State.ToString(); t["helper"] = h.HelperName; t["helperClient"] = h.HelperClient; t["control"] = h.Control; t["clipboard"] = h.Clipboard; t["safety"] = h.Safety; t["framesSent"] = h.FramesSent; t["wrong"] = h.WrongPasswords; t["endReason"] = h.EndReason; t["unattendedHost"] = h.Unattended; t["inputEvents"] = h.InputEvents; t["screen"] = h.ScreenKind; t["direct"] = h.Direct; t["drawStrokes"] = DrawStrokes; t["drawClears"] = DrawClears; t["soundShared"] = h.SoundShared; t["soundFlowing"] = h.SoundFlowing; t["audioSent"] = h.AudioPackets;
                 t["recording"] = h.RecordingAsked; t["recNotice"] = h.RecordingNoticeShown; t["recNoticeAt"] = h.NoticeShownAt; }
             t["barText"] = h != null && h.State == HostState.Connected ? string.Join(" | ", HelpBar.Lines(h.HelperName, h.Control, h.Clipboard, h.Unattended, h.Safety, hotkeyOk, h.SoundShared, h.RecordingAsked, h.ClipboardBy)) : null; t["wake"] = WakeState;
             t["pcs"] = S.Pcs.Select(p => new Dictionary<string, object> { { "code", p.Code }, { "name", p.Name }, { "mac", p.Mac }, { "keysItem", p.KeysItem }, { "remembered", p.Key != null } }).ToArray();
@@ -1044,6 +1076,8 @@ namespace HallowAssist
                     lock (Viewer.ScreenLock) { using (var sha = System.Security.Cryptography.SHA256.Create()) return "ok " + Family.Json(new Dictionary<string, object> { { "w", Viewer.Screen.W }, { "h", Viewer.Screen.H }, { "mean", Mean(Viewer.Screen.Pixels) } }); }
                 case "test-unattended-on": EnableUnattended(arg); return "ok " + Family.Json(new Dictionary<string, object> { { "code", S.UnattendedCode } });
                 case "test-unattended-off": SetUnattended(false); return "ok";
+                // v1.16: the Settings status block's lines, as text
+                case "test-unattended-info": { var uh = UnattendedHistory(); var us = UnattendedState(); return "ok " + Family.Json(new Dictionary<string, object> { { "state", us }, { "headline", UnattendedInfo.Headline(us, UnattendedLockLeft()) }, { "who", UnattendedInfo.WhoText(uh) }, { "last", UnattendedInfo.LastText(uh, DateTime.Now) } }); }
                 case "test-close": Quit(); return "ok";
                 case "test-host-end": if (host != null) host.End("test", false); return "ok";
                 // v1.4

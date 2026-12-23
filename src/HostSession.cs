@@ -28,6 +28,7 @@ namespace HallowAssist
         public IFileClip FileClip;        // v1.5: copied files (only while clipboard sharing is on)
         public bool AskOwnFiles;          // v1.7: unattended sessions ask before copied files leave too (a setting, off by default)
         public bool ClipRemote = true;    // v1.9: unattended sessions let the helper turn clipboard sharing on and off (a setting, on by default)
+        public bool UnattendedOn;         // v1.16: this PC has unattended access turned on (told to the helper as "unattendedOn")
     }
 
     public class HostSession
@@ -346,6 +347,7 @@ namespace HallowAssist
                     WrongPasswords = 0;   // v1.1: only wrong tries in a row count towards the unattended pause
                     var mons = o.Screen.Monitors();
                     SendJson("t", "consent", "allowed", true, "control", Control, "clipboard", Clipboard, "unattended", o.Unattended, "sound", SoundShared, "soundAvailable", o.Audio != null, "files2", true, "rec", true, "askFiles", true, "clipRemote", true,
+                        "unattendedOn", o.Unattended || o.UnattendedOn,   // v1.16
                         "monitors", mons.Select((mm, i) => new Dictionary<string, object> { { "i", i }, { "w", mm.W }, { "h", mm.H }, { "primary", mm.Primary } }).ToArray());
                     monitor = Math.Max(0, Array.FindIndex(mons, mm => mm.Primary));
                     keyframe = true; inflight.Clear();

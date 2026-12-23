@@ -24,6 +24,18 @@ HELPING SOMEONE
   files, files both ways (they're asked first), picture quality, recording on your PC.
 - Ctrl+Alt+Del and admin (UAC) prompts can't be used remotely: they click those themselves.
 
+NEW IN 1.16
+- Unattended access at a glance: Settings shows whether it's on and what it's doing (waiting,
+  someone connected, paused, can't reach the relay), this PC's code, who has connected to it
+  unattended (phone, PC or browser) and the last time. When it's off, "Turn on unattended
+  access..." asks for its password as before. The Help page says whether your phone can reach
+  this PC. Anyone with the code and the unattended password can connect - turn it off to lock
+  everyone out.
+- In a web browser (update the relay's files - relay 1.4): Sound plays their PC's sound while
+  they share it, and Record records the session as a video file to save - their red bar says
+  "Recording" first.
+- Hallow Assist for Android 1.7 shows whether a PC allows unattended access and how to turn it on.
+
 NEW IN 1.15.1
 - Questions and messages on this PC (closing during a session, removing one of Your PCs, restarting their PC, updates ...)
   show as Hallow's own card over the window, light or dark, with clear buttons ("Restart their PC" / "Cancel"), the

@@ -222,7 +222,7 @@ test('app updates (1.3): /app/ serves only latest.json and HallowAssist-<version
     for (const p of ['secret.txt', 'HallowAssist-1.1.apk', 'HallowAssist-2.0.apk', '..%2frelay.js', '%2e%2e/relay.js', 'latest.json.tmp', 'Other-1.0.apk', 'HallowAssist-x.apk', ''])
       assert.equal((await fetch(base + p)).status, 404, p);
     assert.equal((await fetch(`http://127.0.0.1:${port}/app`)).status, 404);
-    assert.equal((await (await fetch(`http://127.0.0.1:${port}/healthz`)).json()).version, '1.3');
+    assert.equal((await (await fetch(`http://127.0.0.1:${port}/healthz`)).json()).version, '1.4');
     await r.close();
   } finally { fs.rmSync(dir, { recursive: true, force: true }); }
 });

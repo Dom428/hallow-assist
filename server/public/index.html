@@ -24,6 +24,7 @@
     </form>
     <p id="status" class="status" role="status"></p>
     <div id="safetyBox" class="safety hidden">Safety code <b id="safety">----</b><span class="muted">Check it matches the one on their screen. Waiting for them to say yes...</span></div>
+    <p id="recSaved" class="recsaved hidden"></p>
     <p class="small muted">Everything between you and them is end-to-end encrypted: this server only passes sealed messages along and can't see their screen. Nothing happens on their PC until they click Allow, and they can stop it any time.</p>
     <p class="small muted">Getting help yourself? Install Hallow Assist on your Windows PC from <a href="https://github.com/Dom428/hallow-assist/releases/latest" rel="noopener noreferrer">github.com/Dom428/hallow-assist</a> and use this address as the relay: <b id="relayAddr"></b></p>
   </div>
@@ -40,6 +41,8 @@
     <button id="bChat">Chat<i id="chatDot" class="dot hidden"></i></button>
     <button id="bClip" class="hidden">Clipboard</button>
     <button id="bFiles">Files</button>
+    <button id="bSound" class="hidden" title="Hear their PC's sound - only while they share it (their red bar says Sound shared)">Sound</button>
+    <button id="bRec" class="hidden" title="Record this session in this browser - their PC shows Recording on its red bar first">Record</button>
     <select id="quality" title="Picture quality">
       <option value="auto">Auto quality</option><option value="best">Best picture</option><option value="balanced">Balanced</option><option value="fast">Fastest</option>
     </select>
