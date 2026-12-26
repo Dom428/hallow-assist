@@ -271,7 +271,7 @@ namespace HallowAssist
                 pw = Ui.PasswordField();
                 sp.Children.Add(pw);
             }
-            remember = new CheckBox { Content = "Remember the password on this PC", IsChecked = false, Style = Ui.S("Switch") };   // v1.13: a switch like the others
+            remember = new SwitchBox { Content = "Remember the password on this PC", IsChecked = false, Style = Ui.S("Switch") };   // v1.13: a switch like the others
             sp.Children.Add(remember);
             sp.Children.Add(Ui.Muted("Off: you type the password each time. On: it's kept as a key made from it, encrypted for your Windows account - " +
                 "but anyone who can sign in as you on this PC could then connect to that PC. If the password changes there, the key is forgotten.", 11.5, 10));

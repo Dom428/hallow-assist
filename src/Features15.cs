@@ -214,7 +214,7 @@ namespace HallowAssist
             var row = Ui.Row(cancel, ok); row.HorizontalAlignment = HorizontalAlignment.Right; sp.Children.Add(row);
             Content = sp;
         }
-        static RadioButton Radio(string text, bool on) { return new RadioButton { Content = text, IsChecked = on, GroupName = "pw", Foreground = Ui.R("Text"), Margin = new Thickness(0, 3, 0, 3) }; }
+        static RadioButton Radio(string text, bool on) { return new SwitchRadio { Content = text, IsChecked = on, GroupName = "pw", Foreground = Ui.R("Text"), Margin = new Thickness(0, 3, 0, 3) }; }
         public void SnapFill(string name) { keys.IsChecked = true; item.Text = name; }
     }
 

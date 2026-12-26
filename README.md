@@ -64,6 +64,7 @@ end-to-end encrypted.
 
 ## What's new
 
+- **1.17** - Switches, tabs and option buttons work for screen readers and other accessibility tools (before, they only looked switched: nothing was saved).
 - **1.16** - **Unattended access you can see and check.** Settings > Unattended access starts with a status block: on or off
   and what it's doing now (waiting for you, someone connected, paused while you get help, can't reach the relay, paused after
   wrong passwords), this PC's code, **who has connected unattended** (names and the kind of device - phone, PC or browser -

@@ -41,26 +41,26 @@ namespace HallowAssist
             var bar = new WrapPanel { VerticalAlignment = VerticalAlignment.Center };
             monitors = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 8, 0) };
             bar.Children.Add(monitors);
-            controlBtn = new ToggleButton { Content = "Control", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = true, ToolTip = "Use their mouse and keyboard (when they allowed it)" };
+            controlBtn = new SwitchToggle { Content = "Control", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = true, ToolTip = "Use their mouse and keyboard (when they allowed it)" };
             controlBtn.Click += (s, e) => { controlOn = controlBtn.IsChecked == true; };
             bar.Children.Add(controlBtn);
-            clipBtn = new ToggleButton { Content = "Sync clipboard", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Copied text goes both ways (only if they turned on clipboard sharing)" };
+            clipBtn = new SwitchToggle { Content = "Sync clipboard", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Copied text goes both ways (only if they turned on clipboard sharing)" };
             clipBtn.Click += (s, e) => v.ClipSync = clipBtn.IsChecked == true;
             bar.Children.Add(clipBtn);
             // v1.9: your own PCs (unattended sessions): turn clipboard sharing on their PC on / off from here
-            theirClipBtn = new ToggleButton { Content = RemoteClip.ToggleLabel(false), Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = RemoteClip.ToggleTip, Visibility = Visibility.Collapsed };
+            theirClipBtn = new SwitchToggle { Content = RemoteClip.ToggleLabel(false), Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = RemoteClip.ToggleTip, Visibility = Visibility.Collapsed };
             theirClipBtn.Click += (s, e) => { var r = v.SetRemoteClipboard(!v.ClipboardAllowed); if (r != null) Note(r); Refresh(); };
             bar.Children.Add(theirClipBtn);
 
             // v1.4: their PC's sound - off until you turn it on, and only while they share it
-            soundBtn = new ToggleButton { Content = "Sound", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Hear their PC's sound. Off until you turn it on, and it only plays while they have Share sound on (their red bar says so)." };
+            soundBtn = new SwitchToggle { Content = "Sound", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Hear their PC's sound. Off until you turn it on, and it only plays while they have Share sound on (their red bar says so)." };
             soundBtn.Click += (s, e) => v.SetSound(soundBtn.IsChecked == true);
             bar.Children.Add(soundBtn);
-            drawBtn = new ToggleButton { Content = "Draw", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Draw on their screen to show them where to click (lines fade after a few seconds). Right-click clears. Works in view-only sessions too." };
+            drawBtn = new SwitchToggle { Content = "Draw", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), ToolTip = "Draw on their screen to show them where to click (lines fade after a few seconds). Right-click clears. Works in view-only sessions too." };
             drawBtn.Click += (s, e) => { drawOn = drawBtn.IsChecked == true; img.Cursor = drawOn ? Cursors.Pen : Cursors.Arrow; if (!drawOn) EndStroke(); };
             bar.Children.Add(drawBtn);
             // v1.5: recording on this PC (off until you click it; their red bar says Recording the whole time)
-            recBtn = new ToggleButton { Content = "Record", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2),
+            recBtn = new SwitchToggle { Content = "Record", Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2),
                 ToolTip = "Record what you see (and hear, if they share sound) to " + v.RecFolder + " on this PC. Their red bar says Recording the whole time - it can't start until their PC confirms that - and it stops if they press Stop recording or the session ends." };
             recBtn.Click += (s, e) => { if (v.Rec == ViewerSession.RecState.Off) Note(v.StartRecording() ?? ""); else v.StopRecording("You stopped recording.", true); Refresh(); };
             bar.Children.Add(recBtn);
@@ -226,7 +226,7 @@ namespace HallowAssist
             if (v.Monitors.Length > 1)
                 for (int i = 0; i < v.Monitors.Length; i++)
                 {
-                    var n = i; var b = new ToggleButton { Content = "Screen " + (i + 1), Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = v.Monitor == i };
+                    var n = i; var b = new SwitchToggle { Content = "Screen " + (i + 1), Style = Ui.S("Pill"), Margin = new Thickness(0, 2, 4, 2), IsChecked = v.Monitor == i };
                     b.Click += (s, e) => { v.SetMonitor(n); };
                     monitors.Children.Add(b);
                 }

@@ -24,6 +24,9 @@ HELPING SOMEONE
   files, files both ways (they're asked first), picture quality, recording on your PC.
 - Ctrl+Alt+Del and admin (UAC) prompts can't be used remotely: they click those themselves.
 
+NEW IN 1.17
+- Switches, tabs and option buttons work for screen readers and other accessibility tools (before, they only looked switched: nothing was saved).
+
 NEW IN 1.16
 - Unattended access at a glance: Settings shows whether it's on and what it's doing (waiting,
   someone connected, paused, can't reach the relay), this PC's code, who has connected to it

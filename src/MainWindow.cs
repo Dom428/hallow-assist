@@ -45,8 +45,8 @@ namespace HallowAssist
             right.Children.Add(more);
             DockPanel.SetDock(right, Dock.Right); head.Children.Add(right);
             var tabs = new StackPanel { Orientation = Orientation.Horizontal };
-            helpTab = new System.Windows.Controls.Primitives.ToggleButton { Content = "HELP", Style = Ui.S("Tab"), ToolTip = "Get help, or help someone" };
-            settingsTab = new System.Windows.Controls.Primitives.ToggleButton { Content = "SETTINGS", Style = Ui.S("Tab"), ToolTip = "Relay, look, unattended access, received files" };
+            helpTab = new SwitchToggle { Content = "HELP", Style = Ui.S("Tab"), ToolTip = "Get help, or help someone" };
+            settingsTab = new SwitchToggle { Content = "SETTINGS", Style = Ui.S("Tab"), ToolTip = "Relay, look, unattended access, received files" };
             helpTab.Click += (s, e) => ShowSettings(false); settingsTab.Click += (s, e) => ShowSettings(true);
             tabs.Children.Add(helpTab); tabs.Children.Add(settingsTab); head.Children.Add(tabs);
             topLine.Child = head; DockPanel.SetDock(topLine, Dock.Top); root.Children.Add(topLine);
