@@ -108,15 +108,15 @@ namespace HallowAssist
             marks = new Canvas { IsHitTestVisible = false }; grid.Children.Add(marks);   // v1.15: where you pointed on their phone
             var wp = new StackPanel { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, MaxWidth = 460 };
             wp.Children.Add(Ui.T("Waiting for them to click Allow...", 17, true, null, 10));
-            var sb = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10) };
+            var sb = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10) };
             var sr = new DockPanel();
             safetyText = new TextBlock { FontSize = 26, FontWeight = FontWeights.Bold, Foreground = Ui.Accent, Margin = new Thickness(0, 0, 14, 0), VerticalAlignment = VerticalAlignment.Center }; DockPanel.SetDock(safetyText, Dock.Left);
             sr.Children.Add(safetyText); sr.Children.Add(Ui.Muted("Safety code - read it out; they should see the same 4 digits. Different digits = hang up.", 12));
             sb.Child = sr; wp.Children.Add(sb);
             wp.Children.Add(Ui.Muted("Everything is end-to-end encrypted - your relay only passes sealed messages along.", 12));
-            waitPanel = new Border { Child = wp, Background = Ui.R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+            waitPanel = new Border { Child = wp, Background = Ui.R("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(24), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
             grid.Children.Add(waitPanel);
-            stage = new Border { Background = Ui.L("#0C0A10"), Child = grid, Focusable = true };
+            stage = new Border { Background = Ui.L("#0C0D0F"), Child = grid, Focusable = true };
             dp.Children.Add(stage);
             Content = dp;
 

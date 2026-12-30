@@ -69,28 +69,28 @@ namespace HallowAssist
 
         // dark colour in Theme.xaml / the code -> its light colour (spec palette). Accent colours are swapped separately.
         public static readonly Dictionary<string, string> Palette = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
-            { "#16121C", "#F6F4FA" },   // background
-            { "#211B2A", "#FFFFFF" },   // panel
-            { "#2E2639", "#EEEAF5" },   // panel 2
-            { "#2A2333", "#EEEAF5" },   // button
-            { "#241E2E", "#FFFFFF" },   // menus, tooltips, drop-downs
-            { "#1A1522", "#FFFFFF" },   // text fields
-            { "#3A3248", "#DAD3E6" },   // border / hover
-            { "#55496A", "#B4A9C6" },   // hovered border
-            { "#ECE8F4", "#1E1A26" },   // text
-            { "#8F88A0", "#6B6478" },   // muted text
-            { "#CFC8DC", "#423B50" },   // quiet button text (v1.13, as Hallow Hub)
+            { "#0F1114", "#F5F6F8" },   // background
+            { "#16191D", "#FFFFFF" },   // panel
+            { "#1F2329", "#EBEDF1" },   // panel 2
+            { "#1E2227", "#EBEDF1" },   // button
+            { "#1A1D22", "#FFFFFF" },   // menus, tooltips, drop-downs
+            { "#131518", "#FFFFFF" },   // text fields
+            { "#292E35", "#D9DDE3" },   // border / hover
+            { "#454C56", "#B0B6BF" },   // hovered border
+            { "#ECEEF1", "#16181C" },   // text
+            { "#8F959F", "#5F6570" },   // muted text
+            { "#C8CCD3", "#3A3F48" },   // quiet button text (v1.13, as Hallow Hub)
             { "#A98BE0", "#7A5CC0" },   // lilac
             { "#C8414B", "#F6D5D8" },   // pressed toggle (red tint)
             { "#E05A64", "#C2333F" },   // red
             { "#6ED28C", "#1E8E4F" },   // green
             { "#F0BE5A", "#A66A00" },   // amber
-            { "#58566A", "#8F88A0" },   // switch off (3:1 against the panel)
-            { "#CDCAD6", "#FFFFFF" },   // switch knob
+            { "#555B66", "#8F959F" },   // switch off (3:1 against the panel)
+            { "#D3D6DB", "#FFFFFF" },   // switch knob
             { "#FFFFFE", "#000000" },   // hover overlay (light on dark, dark on light)
-            { "#5A5266", "#8F88A0" },   // offline dot
+            { "#575B61", "#8F959F" },   // offline dot
             { "#3A2E14", "#FBF0D9" },   // amber notice
-            { "#0C0A10", "#E4DFEC" },   // behind the remote screen
+            { "#0C0D0F", "#E2E5E9" },   // behind the remote screen
         };
         public static string Map(string darkHex) { return Light ? Map2(darkHex) : darkHex; }
         public static string Map2(string darkHex) { string l; return Palette.TryGetValue(darkHex, out l) ? l : darkHex; }
@@ -100,7 +100,7 @@ namespace HallowAssist
         public static string BuildXaml(string xaml, string accent, bool light)
         {
             if (light) xaml = Regex.Replace(xaml, "#[0-9A-Fa-f]{6}\\b", m => { string l; return Palette.TryGetValue(m.Value, out l) ? l : m.Value; });
-            xaml = Regex.Replace(xaml, "#F07821", light ? TextOn(accent, "#F6F4FA") : accent, RegexOptions.IgnoreCase);
+            xaml = Regex.Replace(xaml, "#F07821", light ? TextOn(accent, "#F5F6F8") : accent, RegexOptions.IgnoreCase);
             if (!light) return Accent.ApplyTo(xaml, accent);
             // v1.12 light: filled accent buttons / chips use the family fill rule (Hallow Toolkit 5.16) - the real accent unless
             // neither text colour reaches 4.5:1 on it (violet #8B5CF6), then the accent darkened until white text reads
@@ -121,7 +121,7 @@ namespace HallowAssist
             return cur;
         }
         // text on a filled accent: dark text or white, whichever reads better
-        public static string FillText(string fill) { return Contrast(fill, "#1E1A26") >= Contrast(fill, "#FFFFFF") ? "#1E1A26" : "#FFFFFF"; }
+        public static string FillText(string fill) { return Contrast(fill, "#16181C") >= Contrast(fill, "#FFFFFF") ? "#16181C" : "#FFFFFF"; }
         // the light-mode fill for accent buttons
         public static string LightFill(string accent) { return Contrast(accent, FillText(accent)) >= 4.5 ? accent.ToUpperInvariant() : Darken(accent, 4.5, "#FFFFFF"); }
 

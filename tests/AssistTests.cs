@@ -19,13 +19,14 @@ namespace HallowAssist.Tests
 
         public static int Main(string[] args)
         {
+            if (args.Contains("--header")) return HeaderChecks();   // v1.18
             if (args.Contains("--dxgi-smoke")) return DxgiSmoke();
             if (args.Length >= 2 && args[0] == "--persist") { Console.WriteLine(Kdf.PersistentCode(args[1])); return 0; }
             if (args.Length >= 3 && args[0] == "--pwkey") { Console.WriteLine(Hex(Kdf.PasswordKey(args[1], args[2]))); return 0; }
             if (args.Contains("--wasapi-smoke")) return WasapiSmoke();
             if (args.Contains("--waveout-smoke")) return WaveOutSmoke();
             if (args.Contains("--adpcm-vector")) return AdpcmVector();   // v1.16: for tests\integration.mjs (proto.js's decoder must match)
-            try { Crypto(); Channels(); Tiles(); Inputs(); Protocol(); Misc(); V14(); V15(); V16(); V17(); V19(); V110(); V111(); V112(); V113(); V114(); V115(); V1151(); V116(); }
+            try { Crypto(); Channels(); Tiles(); Inputs(); Protocol(); Misc(); V14(); V15(); V16(); V17(); V19(); V110(); V111(); V112(); V113(); V114(); V115(); V1151(); V116(); V118(); }
             catch (Exception e) { fail++; Console.WriteLine("FAIL exception: " + e); }
             Ok(Updater.Ver(new Version(1, 4)) == "1.4" && Updater.Ver(new Version(1, 4, 1)) == "1.4.1" && Updater.Ver(new Version(1, 4, 0)) == "1.4", "1.13.2: update prompts show the full version number (1.4 -> 1.4, 1.4.1 -> 1.4.1, 1.4.0 -> 1.4)");
             Console.WriteLine(pass + " passed, " + fail + " failed");

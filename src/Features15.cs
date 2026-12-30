@@ -197,7 +197,7 @@ namespace HallowAssist
             item = Ui.Field(pc.KeysItem ?? ""); item.MaxLength = HallowKeys.MaxItem; item.Margin = new Thickness(26, 2, 0, 8);
             item.GotFocus += (s, e) => keys.IsChecked = true;
             sp.Children.Add(item);
-            var how = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 4, 0, 10) };
+            var how = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 4, 0, 10) };
             how.Child = Ui.Muted(HallowKeys.SetupText, 11.5); ((TextBlock)how.Child).TextWrapping = TextWrapping.Wrap;
             sp.Children.Add(how);
             sp.Children.Add(Ui.Muted("Choosing Hallow Keys forgets a remembered key for this PC: one place keeps the password.", 11.5, 8));

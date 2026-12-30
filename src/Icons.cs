@@ -20,7 +20,7 @@ namespace HallowAssist
         static readonly Dictionary<string, string> Labels = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) {
             // v1.13: the quiet buttons and the More menus
             { "More", "ellipsis" }, { "Wake", "power-off" }, { "Add one of your PCs", "plus" }, { "Change...", "folder-open" }, { "Downloads", "download" },
-            { "Sound", "volume-high" }, { "Draw", "pen" }, { "Open Settings", "gear" },
+            { "Sound", "volume-high" }, { "Draw", "pen" }, { "Open Settings", "gear" }, { "Settings", "gear" }, { "Back to Help", "arrow-left" },
             { "Get help", "hand-holding-heart" }, { "Connect", "plug" }, { "Disconnect", "circle-stop" }, { "Cancel", "xmark" }, { "Copy code and password", "copy" },
             { "Check for updates", "arrows-rotate" }, { "Open downloads folder", "folder-open" }, { "Show details", "eye" }, { "Open folder", "folder-open" }, { "OK", "check" },
             { "Allow", "check" }, { "Deny", "xmark" }, { "Stop control", "hand" }, { "Allow control", "computer-mouse" }, { "Chat", "comments" }, { "Send a file", "file-arrow-up" },

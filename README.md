@@ -64,6 +64,8 @@ end-to-end encrypted.
 
 ## What's new
 
+- **1.18** - **A new look**: neutral black or clean white and rounder corners. The two pages share one plain header: the gear at
+  the top right opens Settings, the arrow next to its name goes back.
 - **1.17** - Switches, tabs and option buttons work for screen readers and other accessibility tools (before, they only looked switched: nothing was saved).
 - **1.16** - **Unattended access you can see and check.** Settings > Unattended access starts with a status block: on or off
   and what it's doing now (waiting for you, someone connected, paused while you get help, can't reach the relay, paused after

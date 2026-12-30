@@ -25,11 +25,11 @@ namespace HallowAssist
             Ui.Dress(this, "Hallow Assist - someone wants to help", 470);
             ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterScreen; Topmost = true; ShowInTaskbar = true;
             var sp = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
-            sp.Children.Add(Ui.Header("ASSIST", 18)); sp.Children[0].SetValue(MarginProperty, new Thickness(0, 0, 0, 14));
+            sp.Children.Add(Ui.Header(16)); sp.Children[0].SetValue(MarginProperty, new Thickness(0, 0, 0, 14));
             sp.Children.Add(Ui.T(helper + " wants to see your screen", 18, true, null, 6));
             sp.Children.Add(Ui.Muted("Only say yes if you know " + helper + ", you asked them for help, and you gave them the code and password yourself. " +
                 "Nothing is shared until you click Allow, and you can stop it any time." + HelperKind.ConsentNote(client), 12.5, 12));
-            var sb = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 12) };
+            var sb = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 12) };
             var sr = new DockPanel();
             var code = new TextBlock { Text = safety, FontSize = 26, FontWeight = FontWeights.Bold, Foreground = Ui.Accent, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 14, 0) }; DockPanel.SetDock(code, Dock.Left);
             sr.Children.Add(code);
@@ -200,7 +200,7 @@ namespace HallowAssist
             var sp = new StackPanel();
             sp.Children.Add(new TextBlock { Text = who, FontSize = 11, FontWeight = FontWeights.SemiBold, Foreground = Ui.R("Muted"), Margin = new Thickness(0, 0, 0, 2) });
             sp.Children.Add(Ui.T(text, 13));
-            log.Children.Add(new Border { Child = sp, Background = me ? Ui.R("PanelHi") : Ui.R("Panel"), CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 10, 7), Margin = new Thickness(me ? 40 : 0, 0, me ? 0 : 40, 6) });
+            log.Children.Add(new Border { Child = sp, Background = me ? Ui.R("PanelHi") : Ui.R("Panel"), CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 6, 10, 7), Margin = new Thickness(me ? 40 : 0, 0, me ? 0 : 40, 6) });
             scroll.ScrollToEnd();
         }
         public void ForceClose() { Closing += (s, e) => e.Cancel = false; Close(); }

@@ -33,13 +33,13 @@ namespace HallowAssist
         // a colour written in the code as its dark value: the light one in light mode (Look.Palette)
         public static SolidColorBrush L(string darkHex) { return B(LightNow ? Look.Map(darkHex) : darkHex); }
         // the accent as text / outlines: darkened on light backgrounds so it reads (>= 4.5:1)
-        public static Brush Accent { get { return B(LightNow ? Look.TextOn(Program.AccentHex, "#F6F4FA") : Program.AccentHex); } }
+        public static Brush Accent { get { return B(LightNow ? Look.TextOn(Program.AccentHex, "#F5F6F8") : Program.AccentHex); } }
         public static Brush AccentFill { get { return B(Program.AccentHex); } }   // the real accent (drawing on the screen)
         // status colours; in light mode the spec colours, darkened where needed so text reads on the light backgrounds
         public static Brush Green { get { return Status("#6ED28C"); } }
         public static Brush Amber { get { return Status("#F0BE5A"); } }
         public static Brush Red { get { return Status("#E05A64"); } }
-        static Brush Status(string dark) { return B(LightNow ? Look.TextOn(Look.Palette[dark], "#EEEAF5") : dark); }
+        static Brush Status(string dark) { return B(LightNow ? Look.TextOn(Look.Palette[dark], "#EBEDF1") : dark); }
         public static void TitleBar(Window w, bool dark)
         {
             try { var h = new WindowInteropHelper(w).Handle; if (h == IntPtr.Zero) return; int v = dark ? 1 : 0; DwmSetWindowAttribute(h, 20, ref v, 4); } catch { }
@@ -50,8 +50,8 @@ namespace HallowAssist
         // resources follow by themselves when the app's resources change.
         public static string CodeColor(string src, bool light, string accent)
         {
-            if (src == "ACCENT") return light ? Look.TextOn(accent, "#F6F4FA") : accent;
-            if (src == "#6ED28C" || src == "#F0BE5A" || src == "#E05A64") return light ? Look.TextOn(Look.Palette[src], "#EEEAF5") : src;
+            if (src == "ACCENT") return light ? Look.TextOn(accent, "#F5F6F8") : accent;
+            if (src == "#6ED28C" || src == "#F0BE5A" || src == "#E05A64") return light ? Look.TextOn(Look.Palette[src], "#EBEDF1") : src;
             return light ? Look.Map2(src) : src;
         }
         public static Dictionary<string, string> ColorMap(bool oldLight, string oldAccent, bool newLight, string newAccent)
@@ -146,14 +146,13 @@ namespace HallowAssist
         // v1.13: cards are a slightly lighter surface - no frame
         public static Border Card(UIElement child, double pad = 20)
         {
-            return new Border { Child = child, Background = R("Panel"), CornerRadius = new CornerRadius(10), Padding = new Thickness(pad) };
+            return new Border { Child = child, Background = R("Panel"), CornerRadius = new CornerRadius(16), Padding = new Thickness(pad) };
         }
-        public static FrameworkElement Header(string word, double size = 22)
+        public static FrameworkElement Header(double size)   // v1.18: the icon and the name, plain
         {
             var title = new StackPanel { Orientation = Orientation.Horizontal };
             try { title.Children.Add(new Image { Source = AppIcon(), Width = size + 8, Height = size + 8, Margin = new Thickness(0, 0, 10, 0) }); } catch { }
-            title.Children.Add(new TextBlock { Text = "HALLOW", FontSize = size, FontWeight = FontWeights.Bold, Foreground = Accent, VerticalAlignment = VerticalAlignment.Center });
-            title.Children.Add(new TextBlock { Text = " " + word, FontSize = size, FontWeight = FontWeights.Light, VerticalAlignment = VerticalAlignment.Center });
+            title.Children.Add(new TextBlock { Text = "Hallow Assist", FontSize = size, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
             return title;
         }
         public static CheckBox Switch(string text, bool on, Action<bool> changed)

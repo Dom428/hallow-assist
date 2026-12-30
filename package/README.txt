@@ -24,6 +24,10 @@ HELPING SOMEONE
   files, files both ways (they're asked first), picture quality, recording on your PC.
 - Ctrl+Alt+Del and admin (UAC) prompts can't be used remotely: they click those themselves.
 
+NEW IN 1.18
+- A new look: neutral black or clean white, rounder corners. The gear at the top right opens
+  Settings, the arrow next to its name goes back.
+
 NEW IN 1.17
 - Switches, tabs and option buttons work for screen readers and other accessibility tools (before, they only looked switched: nothing was saved).
 

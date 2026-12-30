@@ -74,9 +74,9 @@ namespace HallowAssist
             Ui.Dress(this, "Hallow Assist - your helper wants your files", 470);
             ResizeMode = ResizeMode.NoResize; WindowStartupLocation = WindowStartupLocation.CenterScreen; Topmost = true; ShowInTaskbar = true;
             var sp = new StackPanel { Margin = new Thickness(24, 20, 24, 20) };
-            sp.Children.Add(Ui.Header("ASSIST", 18)); sp.Children[0].SetValue(MarginProperty, new Thickness(0, 0, 0, 14));
+            sp.Children.Add(Ui.Header(16)); sp.Children[0].SetValue(MarginProperty, new Thickness(0, 0, 0, 14));
             sp.Children.Add(Ui.T(title, 17, true, null, 8));
-            var lb = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(10), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10) };
+            var lb = new Border { Background = Ui.R("PanelHi"), CornerRadius = new CornerRadius(16), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 0, 0, 10) };
             lb.Child = Ui.T(text, 12.5); ((TextBlock)lb.Child).TextWrapping = TextWrapping.Wrap;
             sp.Children.Add(lb);
             sp.Children.Add(Ui.Muted("Ctrl+Alt+End still ends the whole session.", 11.5, 4));

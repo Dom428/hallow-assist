@@ -26,8 +26,8 @@ namespace HallowAssist.Tests
         {
             // the family rule: same fill / text as Hallow Toolkit 5.16 (values from its Get-LightAccentFill / Get-AccentFillText)
             var tk = new Dictionary<string, string[]> {
-                { "#F07820", new[] { "#F07820", "#1E1A26" } }, { "#8B5CF6", new[] { "#8452F5", "#FFFFFF" } }, { "#FACC15", new[] { "#FACC15", "#1E1A26" } },
-                { "#67E8F9", new[] { "#67E8F9", "#1E1A26" } }, { "#1E3A8A", new[] { "#1E3A8A", "#FFFFFF" } }, { "#EC4899", new[] { "#EC4899", "#1E1A26" } } };
+                { "#F07820", new[] { "#F07820", "#16181C" } }, { "#8B5CF6", new[] { "#8452F5", "#FFFFFF" } }, { "#FACC15", new[] { "#FACC15", "#16181C" } },
+                { "#67E8F9", new[] { "#67E8F9", "#16181C" } }, { "#1E3A8A", new[] { "#1E3A8A", "#FFFFFF" } }, { "#EC4899", new[] { "#EC4899", "#16181C" } } };
             var diff = tk.Where(p => Look.LightFill(p.Key) != p.Value[0] || Look.FillText(Look.LightFill(p.Key)) != p.Value[1]).Select(p => p.Key + " -> " + Look.LightFill(p.Key)).ToList();
             Ok(diff.Count == 0, "accent fill rule: same as Hallow Toolkit 5.16 (" + string.Join(", ", diff) + ")");
             Ok(Look.Darken("#8B5CF6", 4.5, "#EEEAF5") == "#763FF4" && Look.Darken("#F07820", 4.5, "#EEEAF5") == "#A94E0B", "accent darkening: same HSL steps as Hallow Toolkit 5.16");
@@ -54,19 +54,19 @@ namespace HallowAssist.Tests
                 // accent as text: chat lines and the header on the window background / cards; safety codes (26 px bold) on panel 2;
                 // caret and focus borders on text fields
                 var at = Ui.CodeColor("ACCENT", true, a);
-                need("accent text " + a, at, "#F6F4FA", 4.5); need("accent text " + a, at, "#FFFFFF", 4.5);
-                need("large accent text " + a, at, "#EEEAF5", 3);
+                need("accent text " + a, at, "#F5F6F8", 4.5); need("accent text " + a, at, "#FFFFFF", 4.5);
+                need("large accent text " + a, at, "#EBEDF1", 3);
                 var caret = StyleValue(light, "Field", "CaretBrush"); need("focus line " + a, caret, "#FFFFFF", 3);
                 // dark mode is not touched by the fix
                 if (Look.BuildXaml(xaml, a, false) != Accent.ApplyTo(Regex.Replace(xaml, "#F07821", a, RegexOptions.IgnoreCase), a)) bad.Add("dark theme changed for " + a);
             }
             // the rest of the light pairs Assist draws (accent independent)
-            foreach (var b in new[] { "#F6F4FA", "#FFFFFF", "#EEEAF5", "#DAD3E6", Scale("#EEEAF5", 0.93), Scale("#EEEAF5", 0.86), "#F6D5D8", "#FBF0D9" }) need("text", "#1E1A26", b, 4.5);
-            foreach (var b in new[] { "#F6F4FA", "#FFFFFF", "#EEEAF5" }) need("muted", "#6B6478", b, 4.5);
+            foreach (var b in new[] { "#F5F6F8", "#FFFFFF", "#EBEDF1", "#D9DDE3", Scale("#EBEDF1", 0.93), Scale("#EBEDF1", 0.86), "#F6D5D8", "#FBF0D9" }) need("text", "#16181C", b, 4.5);
+            foreach (var b in new[] { "#F5F6F8", "#FFFFFF", "#EBEDF1" }) need("muted", "#5F6570", b, 4.5);
             foreach (var st in new[] { "#6ED28C", "#F0BE5A", "#E05A64" })
-                foreach (var b in new[] { "#F6F4FA", "#FFFFFF", "#EEEAF5", "#FBF0D9" }) need("status text " + st, Ui.CodeColor(st, true, Accent.Default), b, 4.5);
-            foreach (var ic in new[] { "#8F88A0", "#1E8E4F", "#C2333F" }) need("icon / dot / switch", ic, "#FFFFFF", 3);
-            need("combo arrow", "#6B6478", "#EEEAF5", 3);
+                foreach (var b in new[] { "#F5F6F8", "#FFFFFF", "#EBEDF1", "#FBF0D9" }) need("status text " + st, Ui.CodeColor(st, true, Accent.Default), b, 4.5);
+            foreach (var ic in new[] { "#8F959F", "#1E8E4F", "#C2333F" }) need("icon / dot / switch", ic, "#FFFFFF", 3);
+            need("combo arrow", "#5F6570", "#EBEDF1", 3);
             Ok(bad.Count == 0, "light contrast: every pair Assist draws, 8 accents (" + string.Join("; ", bad) + ")");
         }
     }

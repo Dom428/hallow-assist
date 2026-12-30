@@ -25,33 +25,33 @@ namespace HallowAssist
             AllowDrop = false;
         }
 
-        // v1.13 (the Hallow Hub look): a top bar with the page tabs (Help, Settings) and a More menu for the rarer things,
+        // v1.18 (Graphite): a plain header - the app's name, or Settings with a way back; Settings and a More menu for the rarer things on the right -
         // the two cards on the Help page, and a slim status bar at the bottom for what's going on
-        bool onSettings; FrameworkElement helpPage, settingsPage; System.Windows.Controls.Primitives.ToggleButton helpTab, settingsTab;
+        bool onSettings; FrameworkElement helpPage, settingsPage; System.Windows.Controls.Primitives.ToggleButton settingsBtn; FrameworkElement appTitle, settingsTitle;
         public void Build()
         {
             var root = new DockPanel();
-            // ---- top bar: the Hallow logo, the page tabs; Update and More on the right
-            var topLine = new Border { BorderBrush = Ui.L("#2A2333"), BorderThickness = new Thickness(0, 0, 0, 1) };
-            var head = new DockPanel { Margin = new Thickness(20, 0, 14, 0) };
-            var title = Ui.Header("ASSIST", 16); title.VerticalAlignment = VerticalAlignment.Center; title.Margin = new Thickness(0, 0, 18, 0);
-            DockPanel.SetDock(title, Dock.Left); head.Children.Add(title);
+            // ---- the header: the name (on Settings: back and the page's name); Update, Settings and More on the right
+            var head = new DockPanel { Margin = new Thickness(24, 14, 18, 0), MinHeight = 38 };
+            var names = new Grid { VerticalAlignment = VerticalAlignment.Center };
+            appTitle = Ui.Header(18); names.Children.Add(appTitle);
+            var back = Ui.Ghost("Back to Help", () => ShowSettings(false), true); back.Margin = new Thickness(-8, 0, 6, 0); back.VerticalAlignment = VerticalAlignment.Center;
+            var st = Ui.T("Settings", 18, true); st.VerticalAlignment = VerticalAlignment.Center;
+            settingsTitle = Ui.Row(back, st); names.Children.Add(settingsTitle);
             var right = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             UpdateBtn = new Button { Style = Ui.S("Accent"), Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0) };
             UpdateBtn.Click += (s, e) => c.InstallUpdate();
             right.Children.Add(UpdateBtn);
+            settingsBtn = new SwitchToggle { Content = "Settings", Tag = "icon", Style = Ui.S("Ghost"), Width = 34, Height = 34, Padding = new Thickness(0), Margin = new Thickness(0, 0, 4, 0), ToolTip = "Settings: relay, look, unattended access, received files" };
+            settingsBtn.Click += (s, e) => ShowSettings(settingsBtn.IsChecked == true);
+            right.Children.Add(settingsBtn);
             var more = Ui.Ghost("More", null, true, "More: connection history, received files, recordings, updates"); more.Margin = new Thickness(0);
             more.Click += (s, e) => Ui.Drop(more, MoreMenu());
             right.Children.Add(more);
             DockPanel.SetDock(right, Dock.Right); head.Children.Add(right);
-            var tabs = new StackPanel { Orientation = Orientation.Horizontal };
-            helpTab = new SwitchToggle { Content = "HELP", Style = Ui.S("Tab"), ToolTip = "Get help, or help someone" };
-            settingsTab = new SwitchToggle { Content = "SETTINGS", Style = Ui.S("Tab"), ToolTip = "Relay, look, unattended access, received files" };
-            helpTab.Click += (s, e) => ShowSettings(false); settingsTab.Click += (s, e) => ShowSettings(true);
-            tabs.Children.Add(helpTab); tabs.Children.Add(settingsTab); head.Children.Add(tabs);
-            topLine.Child = head; DockPanel.SetDock(topLine, Dock.Top); root.Children.Add(topLine);
+            head.Children.Add(names); DockPanel.SetDock(head, Dock.Top); root.Children.Add(head);
             // ---- bottom status bar: the latest message; the version and "end-to-end encrypted" on the right
-            var foot = new Border { BorderBrush = Ui.L("#2A2333"), BorderThickness = new Thickness(0, 1, 0, 0), Padding = new Thickness(20, 8, 20, 8), MinHeight = 34 };
+            var foot = new Border { Padding = new Thickness(24, 8, 24, 10), MinHeight = 34 };
             var fd = new DockPanel();
             var ver = Ui.Muted("Hallow Assist " + Program.Version + "  ·  end-to-end encrypted", 11.5); ver.TextWrapping = TextWrapping.NoWrap; ver.VerticalAlignment = VerticalAlignment.Center; ver.Margin = new Thickness(16, 0, 0, 0);
             ver.ToolTip = "Everything between the two PCs is end-to-end encrypted; your relay can't see screens, keys or chat.";
@@ -60,10 +60,10 @@ namespace HallowAssist
             foot.Child = fd; DockPanel.SetDock(foot, Dock.Bottom); root.Children.Add(foot);
             // ---- the pages, in one place: the hidden one still takes its room, so the window doesn't jump when you switch
             var pages = new Grid();
-            var hp = new StackPanel { Margin = new Thickness(24, 20, 24, 22) };
+            var hp = new StackPanel { Margin = new Thickness(24, 16, 24, 14) };
             if (AssistSettings.WsUri(c.S.RelayUrl) == null)
             {
-                var warn = new Border { Background = Ui.L("#3A2E14"), CornerRadius = new CornerRadius(10), Padding = new Thickness(16, 10, 10, 10), Margin = new Thickness(0, 0, 0, 16) };
+                var warn = new Border { Background = Ui.L("#3A2E14"), CornerRadius = new CornerRadius(16), Padding = new Thickness(16, 10, 10, 10), Margin = new Thickness(0, 0, 0, 16) };
                 var wd = new DockPanel();
                 var open = Ui.Ghost("Open Settings", () => ShowSettings(true)); open.Margin = new Thickness(10, 0, 0, 0); open.VerticalAlignment = VerticalAlignment.Center; DockPanel.SetDock(open, Dock.Right); wd.Children.Add(open);
                 var wt = Ui.T("First, set the relay address in Settings. Hallow Assist connects through a relay that you or your helper run - its setup guide is NAS-DEPLOY.md, next to Hallow Assist's README.", 12.5, false, Ui.Amber); wt.VerticalAlignment = VerticalAlignment.Center; wd.Children.Add(wt);
@@ -75,7 +75,7 @@ namespace HallowAssist
             grid.Children.Add(c1); grid.Children.Add(c2);
             hp.Children.Add(grid);
             helpPage = hp; pages.Children.Add(hp);
-            var setp = BuildSettings(); setp.Margin = new Thickness(24, 4, 24, 22);
+            var setp = BuildSettings(); setp.Margin = new Thickness(24, 0, 24, 14);
             settingsPage = setp; pages.Children.Add(setp);
             root.Children.Add(pages);
             Content = root;
@@ -88,7 +88,7 @@ namespace HallowAssist
             onSettings = on;
             if (helpPage == null) return;
             helpPage.Visibility = on ? Visibility.Hidden : Visibility.Visible; settingsPage.Visibility = on ? Visibility.Visible : Visibility.Hidden;
-            helpTab.IsChecked = !on; settingsTab.IsChecked = on;
+            appTitle.Visibility = on ? Visibility.Hidden : Visibility.Visible; settingsTitle.Visibility = on ? Visibility.Visible : Visibility.Hidden; settingsBtn.IsChecked = on;
         }
         // v1.13: the rarer things, in one menu
         ContextMenu MoreMenu()
@@ -106,7 +106,7 @@ namespace HallowAssist
         static FrameworkElement CardTitle(string icon, string text)
         {
             var r = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 0, 10) };
-            var i = Icons.Make(icon, 18, Ui.Accent); i.Margin = new Thickness(0, 0, 10, 0); i.VerticalAlignment = VerticalAlignment.Center; r.Children.Add(i);
+            var i = Icons.Make(icon, 18, Ui.R("Text")); i.Margin = new Thickness(0, 0, 10, 0); i.VerticalAlignment = VerticalAlignment.Center; r.Children.Add(i);
             r.Children.Add(new TextBlock { Text = text, FontSize = 17, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
             return r;
         }
@@ -224,8 +224,8 @@ namespace HallowAssist
         void PaintDot(System.Windows.Shapes.Ellipse d, string code)
         {
             string st; c.PcStatus.TryGetValue(code, out st);
-            d.Fill = st == "online" ? Ui.Green : st == "busy" ? Ui.Amber : st == "offline" ? Ui.L("#5A5266") : Brushes.Transparent;
-            d.Stroke = st == null ? Ui.L("#5A5266") : null; d.StrokeThickness = 1.2;
+            d.Fill = st == "online" ? Ui.Green : st == "busy" ? Ui.Amber : st == "offline" ? Ui.L("#575B61") : Brushes.Transparent;
+            d.Stroke = st == null ? Ui.L("#575B61") : null; d.StrokeThickness = 1.2;
             d.ToolTip = st == "online" ? "Online - waiting for you" : st == "busy" ? "Online - someone is connected to it" : st == "offline" ? "Offline (switched off, asleep, or Hallow Assist isn't running there)" : "Not checked yet";
         }
         public void ShowPcStatus() { foreach (var kv in dots) PaintDot(kv.Value, kv.Key); }
@@ -288,7 +288,7 @@ namespace HallowAssist
                 // v1.13: a row with a hover background instead of lines; v1.10: picked from your phone ("connect <name>") -
                 // outlined in the accent until you connect
                 bool picked = c.SelectedPc == p.Code;
-                var rb = new Border { Child = row, CornerRadius = new CornerRadius(8), Padding = new Thickness(10, 6, 6, 6), Margin = new Thickness(-10, 0, -6, 2), Background = Brushes.Transparent,
+                var rb = new Border { Child = row, CornerRadius = new CornerRadius(12), Padding = new Thickness(10, 6, 6, 6), Margin = new Thickness(-10, 0, -6, 2), Background = Brushes.Transparent,
                     BorderThickness = new Thickness(1.5), BorderBrush = picked ? Ui.Accent : Brushes.Transparent };
                 if (picked) rb.Background = Ui.R("PanelHi");
                 else { rb.MouseEnter += (s, e) => rb.Background = Ui.R("PanelHi"); rb.MouseLeave += (s, e) => rb.Background = Brushes.Transparent; }

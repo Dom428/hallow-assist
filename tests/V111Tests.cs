@@ -36,32 +36,32 @@ namespace HallowAssist.Tests
             var light = Look.BuildXaml(xaml, Accent.Default, true); var dark = Look.BuildXaml(xaml, Accent.Default, false);
             var left = Look.Palette.Keys.Where(k => light.IndexOf(k, StringComparison.OrdinalIgnoreCase) >= 0 && !Look.Palette.Values.Contains(k, StringComparer.OrdinalIgnoreCase)).ToList();
             Ok(left.Count == 0, "light theme: no dark colour left (" + string.Join(",", left) + ")");
-            Ok(light.Contains("#F6F4FA") && light.Contains("#1E1A26") && light.Contains("#FFFFFF"), "light theme: spec background / text / panel");
+            Ok(light.Contains("#F5F6F8") && light.Contains("#16181C") && light.Contains("#FFFFFF"), "light theme: spec background / text / panel");
             var themeHex = System.Text.RegularExpressions.Regex.Matches(xaml, "#[0-9A-Fa-f]{6}\\b").Cast<System.Text.RegularExpressions.Match>().Select(m => m.Value.ToUpperInvariant()).Distinct();
             var unmapped = themeHex.Where(h => !Look.Palette.ContainsKey(h) && h != "#F07820" && h != "#F07821" && h != "#F59A50" && h != "#1A0E04" && h != "#FFFFFF").ToList();
             Ok(unmapped.Count == 0, "Theme.xaml: every colour has a light value (" + string.Join(",", unmapped) + ")");
             Ok(!dark.Contains("#F07821") && !light.Contains("#F07821") && dark.Replace("#FFFFFE", "#FFFFFF") == xaml.Replace("#F07821", "#F07820").Replace("#FFFFFE", "#FFFFFF"), "dark theme: unchanged from before (only the markers resolved)");
             var lightPurple = Look.BuildXaml(xaml, "#8B5CF6", true);
-            Ok(lightPurple.Contains("\"CaretBrush\" Value=\"" + Look.TextOn("#8B5CF6", "#F6F4FA") + "\"") && lightPurple.Contains("Value=\"" + Look.LightFill("#8B5CF6") + "\""), "light theme: caret / focus line use the darkened accent, filled buttons the light fill (v1.12)");
+            Ok(lightPurple.Contains("\"CaretBrush\" Value=\"" + Look.TextOn("#8B5CF6", "#F5F6F8") + "\"") && lightPurple.Contains("Value=\"" + Look.LightFill("#8B5CF6") + "\""), "light theme: caret / focus line use the darkened accent, filled buttons the light fill (v1.12)");
             Ok(Look.Map2("#2A1A20") == "#2A1A20", "the red bar's dark red isn't in the light palette (it stays red)");
 
             // accent as text: darkened in HSL until >= 4.5:1 on white (default orange -> about #B85410)
             var ot = Look.TextOn("#F07820");
             Ok(Look.Contrast(ot, "#FFFFFF") >= 4.5 && Look.Contrast(ot, "#FFFFFF") < 4.8, "accent text: default orange -> " + ot + " (" + Look.Contrast(ot, "#FFFFFF").ToString("0.00") + ":1 on white)");
-            Ok(Look.TextOn("#1E1A26") == "#1E1A26", "accent text: an already dark colour is kept");
+            Ok(Look.TextOn("#16181C") == "#16181C", "accent text: an already dark colour is kept");
 
             // contrast: every text / background pair in the light palette
-            var bgs = new[] { "#FFFFFF", "#F6F4FA" };
-            var texts = new Dictionary<string, string> { { "text", "#1E1A26" }, { "muted", "#6B6478" }, { "lilac", "#7A5CC0" } };
+            var bgs = new[] { "#FFFFFF", "#F5F6F8" };
+            var texts = new Dictionary<string, string> { { "text", "#16181C" }, { "muted", "#5F6570" }, { "lilac", "#7A5CC0" } };
             foreach (var st in new[] { "#6ED28C", "#F0BE5A", "#E05A64" }) texts["status " + Look.Palette[st]] = Ui.CodeColor(st, true, Accent.Default);
             foreach (var a in new[] { "#F07820", "#8B5CF6", "#22C55E", "#FFD400", "#00BCD4", "#EC4899", "#FFFFFF" }) texts["accent " + a] = Ui.CodeColor("ACCENT", true, a);
             var bad = new List<string>();
             foreach (var t in texts) foreach (var b in bgs) if (Look.Contrast(t.Value, b) < 4.5) bad.Add(t.Key + " " + t.Value + " on " + b);
-            foreach (var t in new[] { "#1E1A26", "#6B6478" }) if (Look.Contrast(t, "#EEEAF5") < 4.5) bad.Add(t + " on panel 2");
+            foreach (var t in new[] { "#16181C", "#5F6570" }) if (Look.Contrast(t, "#EBEDF1") < 4.5) bad.Add(t + " on panel 2");
             if (Look.Contrast(Ui.CodeColor("#F0BE5A", true, Accent.Default), "#FBF0D9") < 4.5) bad.Add("amber on the notice");
-            foreach (var a in new[] { "#F07820", "#8B5CF6", "#FFD400" }) if (Look.Contrast(Ui.CodeColor("ACCENT", true, a), "#EEEAF5") < 3) bad.Add("large accent text on panel 2 " + a);
-            if (Look.Contrast("#1E1A26", "#F6D5D8") < 4.5) bad.Add("text on the pressed toggle");
-            foreach (var ic in new[] { "#8F88A0", "#1E8E4F", "#C2333F" }) if (Look.Contrast(ic, "#FFFFFF") < 3) bad.Add("icon / switch " + ic);
+            foreach (var a in new[] { "#F07820", "#8B5CF6", "#FFD400" }) if (Look.Contrast(Ui.CodeColor("ACCENT", true, a), "#EBEDF1") < 3) bad.Add("large accent text on panel 2 " + a);
+            if (Look.Contrast("#16181C", "#F6D5D8") < 4.5) bad.Add("text on the pressed toggle");
+            foreach (var ic in new[] { "#8F959F", "#1E8E4F", "#C2333F" }) if (Look.Contrast(ic, "#FFFFFF") < 3) bad.Add("icon / switch " + ic);
             if (Look.Contrast("#1E8E4F", "#FFFFFF") < 3) bad.Add("switch knob on green");
             Ok(bad.Count == 0, "contrast: light text >= 4.5:1, large text / icons >= 3:1 (" + string.Join("; ", bad) + ")");
             bad.Clear();
@@ -74,9 +74,9 @@ namespace HallowAssist.Tests
 
             // live re-theming: the colours the code set swap both ways
             var toLight = Ui.ColorMap(false, Accent.Default, true, Accent.Default);
-            Ok(toLight["#16121C"] == "#F6F4FA" && toLight["#ECE8F4"] == "#1E1A26" && toLight["#F07820"] == Look.TextOn("#F07820", "#F6F4FA") && toLight["#6ED28C"] == Ui.CodeColor("#6ED28C", true, Accent.Default), "live: dark -> light colour swaps");
+            Ok(toLight["#0F1114"] == "#F5F6F8" && toLight["#ECEEF1"] == "#16181C" && toLight["#F07820"] == Look.TextOn("#F07820", "#F5F6F8") && toLight["#6ED28C"] == Ui.CodeColor("#6ED28C", true, Accent.Default), "live: dark -> light colour swaps");
             var toDark = Ui.ColorMap(true, Accent.Default, false, Accent.Default);
-            Ok(toDark["#FFFFFF"] == "#211B2A" && toDark["#EEEAF5"] == "#2E2639" && toDark["#1E1A26"] == "#ECE8F4" && toDark[Look.TextOn("#F07820", "#F6F4FA")] == "#F07820", "live: light -> dark colour swaps (white -> panel)");
+            Ok(toDark["#FFFFFF"] == "#16191D" && toDark["#EBEDF1"] == "#1F2329" && toDark["#16181C"] == "#ECEEF1" && toDark[Look.TextOn("#F07820", "#F5F6F8")] == "#F07820", "live: light -> dark colour swaps (white -> panel)");
             Ok(Ui.ColorMap(false, Accent.Default, false, Accent.Default).Count == 0, "live: nothing changes when nothing changed");
             var acc = Ui.ColorMap(false, "#F07820", false, "#8B5CF6");
             Ok(acc.Count == 1 && acc["#F07820"] == "#8B5CF6", "live: an accent change swaps only the accent");

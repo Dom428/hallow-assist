@@ -16,12 +16,12 @@ namespace HallowAssist.Tests
             using (var s = typeof(Look).Assembly.GetManifestResourceStream("HallowAssist.Theme.xaml")) using (var r = new StreamReader(s)) xaml = r.ReadToEnd();
             Ok(new[] { "Tab", "Ghost", "Pill", "SbThumb", "SbPage" }.All(k => xaml.Contains("x:Key=\"" + k + "\"")) && xaml.Contains("<Style TargetType=\"ScrollBar\">"),
                 "theme: Hub's Tab, Ghost, Pill and slim scroll bar styles");
-            Ok(Look.Map2("#CFC8DC") == "#423B50", "light palette: quiet button text #CFC8DC -> #423B50 (as Hallow Hub)");
+            Ok(Look.Map2("#C8CCD3") == "#3A3F48", "light palette: quiet button text #C8CCD3 -> #3A3F48 (as Hallow Hub)");
             var bad = new List<string>();
             foreach (var light in new[] { false, true })
             {
                 var t = Look.BuildXaml(xaml, Accent.Default, light);
-                string bg = light ? "#F6F4FA" : "#16121C", panel = light ? "#FFFFFF" : "#211B2A";
+                string bg = light ? "#F5F6F8" : "#0F1114", panel = light ? "#FFFFFF" : "#16191D";
                 Action<string, string, string, double> need = (what, fg, b, min) => { if (fg == null || b == null || Look.Contrast(fg, b) < min) bad.Add((light ? "light " : "dark ") + what + " " + fg + " on " + b); };
                 var ghost = StyleValue(t, "Ghost", "Foreground"); need("ghost text", ghost, bg, 4.5); need("ghost text on a card", ghost, panel, 4.5);
                 var tab = StyleValue(t, "Tab", "Foreground"); need("tab label", tab, bg, 4.5);
